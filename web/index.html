@@ -304,6 +304,7 @@
     <button class="cam-btn" onclick="setCamera('counter')">📦 Theke &amp; Stapel</button>
     <button class="cam-btn" onclick="launchAllFruits()">💥 Hochwerfen!</button>
     <button class="cam-btn" onclick="tidyUpFruits()">🧹 Aufräumen</button>
+    <button class="cam-btn" id="slowmo-btn" onclick="toggleSlowMo()">🐢 Zeitlupe</button>
     <button class="cam-btn" id="collider-btn" onclick="toggleColliders()">🔍 Collider</button>
     <button class="cam-btn" id="theme-btn" onclick="toggleSunset()">🌇 Abendlicht</button>
     <button class="cam-btn" id="sidebar-btn" onclick="toggleSidebar()">👁️ Menü</button>
@@ -369,28 +370,42 @@
     import * as CANNON from 'cannon-es';
 
     // =========================================================================
-    // 0. PHYSICS WORLD (CANNON-ES) + MODEL COLLISION SHAPE BUILDER
+    // 0. PHYSICS WORLD (CANNON-ES, 120HZ SUBSTEPS) + MODEL COLLISION BUILDER
     // =========================================================================
     const world = new CANNON.World({
       gravity: new CANNON.Vec3(0, -14.5, 0)
     });
     world.broadphase = new CANNON.SAPBroadphase(world);
     world.allowSleep = true;
-    world.solver.iterations = 20;
-    world.solver.tolerance = 0.001;
+    world.solver.iterations = 24;
+    world.solver.tolerance = 0.0005;
 
     const fruitPhysMat = new CANNON.Material('fruit');
     const worldPhysMat = new CANNON.Material('world');
+    const boxPhysMat = new CANNON.Material('box');
+
     world.addContactMaterial(new CANNON.ContactMaterial(fruitPhysMat, worldPhysMat, {
-      friction: 0.65,
-      restitution: 0.18,
-      contactEquationStiffness: 1e6,
+      friction: 0.68,
+      restitution: 0.16,
+      contactEquationStiffness: 1.5e6,
       contactEquationRelaxation: 4
     }));
     world.addContactMaterial(new CANNON.ContactMaterial(fruitPhysMat, fruitPhysMat, {
       friction: 0.55,
       restitution: 0.22,
-      contactEquationStiffness: 1e6,
+      contactEquationStiffness: 1.5e6,
+      contactEquationRelaxation: 4
+    }));
+    world.addContactMaterial(new CANNON.ContactMaterial(boxPhysMat, worldPhysMat, {
+      friction: 0.78,
+      restitution: 0.08,
+      contactEquationStiffness: 1.5e6,
+      contactEquationRelaxation: 4
+    }));
+    world.addContactMaterial(new CANNON.ContactMaterial(fruitPhysMat, boxPhysMat, {
+      friction: 0.6,
+      restitution: 0.2,
+      contactEquationStiffness: 1.5e6,
       contactEquationRelaxation: 4
     }));
 
@@ -405,7 +420,7 @@
       return body;
     }
 
-    // Ground, patio, wooden store floor, walls, counter, pallet
+    // Ground, patio, wooden store floor, walls, roof, posts, counter, register, pallet
     const groundBody = new CANNON.Body({ mass: 0, material: worldPhysMat, shape: new CANNON.Plane() });
     groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
     world.addBody(groundBody);
@@ -414,17 +429,24 @@
     addStaticBox(10.5, 0.22, 7.2, 0, 0.22, -0.4);       // Wooden store floor
     addStaticBox(10.2, 4.2, 0.35, 0, 2.35, -3.85);      // Back wall
     addStaticBox(0.35, 3.6, 5.2, -5.0, 2.05, -1.4);     // Left wall
+    addStaticBox(11.2, 0.3, 7.6, 0, 4.75, -0.45);       // Roof
     addStaticBox(4.0, 1.18, 1.4, -1.6, 0.9, 1.55);      // Checkout counter
+    addStaticBox(0.68, 0.62, 0.58, -3.0, 1.78, 1.52);   // Cash register
     addStaticBox(2.3, 0.18, 2.0, 3.2, 0.42, 1.35);      // Pallet
+
+    // 4 Wooden Roof Posts
+    [[-4.9, 2.4, 2.9], [4.9, 2.4, 2.9], [4.9, 2.4, -3.75], [-4.9, 2.4, -3.75]].forEach(([x, y, z]) => {
+      addStaticBox(0.3, 4.4, 0.3, x, y, z);
+    });
 
     // 3 Wooden Crates (solid base + 4 rim walls each so fruit stays inside!)
     [-3.1, -0.5, 2.1].forEach((cx) => {
       const cz = -2.0;
       addStaticBox(2.1, 0.72, 1.65, cx, 0.33 + 0.36, cz);          // Crate base
-      addStaticBox(2.16, 0.26, 0.12, cx, 0.33 + 0.81, cz + 0.8);   // Front rim
-      addStaticBox(2.16, 0.26, 0.12, cx, 0.33 + 0.81, cz - 0.8);   // Back rim
-      addStaticBox(0.12, 0.26, 1.65, cx - 1.03, 0.33 + 0.81, cz);  // Left rim
-      addStaticBox(0.12, 0.26, 1.65, cx + 1.03, 0.33 + 0.81, cz);  // Right rim
+      addStaticBox(2.16, 0.28, 0.14, cx, 0.33 + 0.81, cz + 0.8);   // Front rim
+      addStaticBox(2.16, 0.28, 0.14, cx, 0.33 + 0.81, cz - 0.8);   // Back rim
+      addStaticBox(0.14, 0.28, 1.65, cx - 1.03, 0.33 + 0.81, cz);  // Left rim
+      addStaticBox(0.14, 0.28, 1.65, cx + 1.03, 0.33 + 0.81, cz);  // Right rim
     });
 
     // Build a CANNON.ConvexPolyhedron directly from any Three.js 3D model's geometry!
@@ -958,7 +980,6 @@
         new THREE.BoxGeometry(1.05, 0.52, 0.9),
         lpMat(vollstaendig ? 0xd9a066 : 0xf59e0b, 0.85)
       );
-      box.position.y = 0.26;
       box.castShadow = true;
       box.receiveShadow = true;
       g.add(box);
@@ -967,18 +988,71 @@
         new THREE.BoxGeometry(1.07, 0.05, 0.18),
         lpMat(vollstaendig ? 0x16a34a : 0xdc2626, 0.6)
       );
-      tape.position.y = 0.52;
+      tape.position.y = 0.26;
       g.add(tape);
       return g;
     }
 
     // =========================================================================
-    // 4. PHYSICS FRUITS + DYNAMIC ORDERS/STACK (SYNCED WITH JAVA BACKEND)
+    // 4. IMPACT PARTICLES & PROCEDURAL SOUND + PHYSICS FRUITS/BOXES
     // =========================================================================
+    let audioCtx = null;
+    let lastSoundTime = 0;
+    function playImpactSound(speed, mass) {
+      const now = performance.now();
+      if (now - lastSoundTime < 45) return;
+      lastSoundTime = now;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const vol = Math.min(0.22, (speed - 2.2) * 0.022);
+        const baseFreq = mass > 1.2 ? 115 : 210;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseFreq + Math.random() * 45, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(45, audioCtx.currentTime + 0.085);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.095);
+      } catch (_) {}
+    }
+
+    const impactParticles = [];
+    const particleGeo = new THREE.DodecahedronGeometry(0.055, 0);
+    function spawnImpactBurst(pos, colorHex, count = 6) {
+      const mat = lpMat(colorHex, 0.7);
+      for (let i = 0; i < count; i++) {
+        const p = new THREE.Mesh(particleGeo, mat);
+        p.position.set(pos.x, pos.y, pos.z);
+        const vel = new THREE.Vector3(
+          (Math.random() - 0.5) * 4.5,
+          1.5 + Math.random() * 3.5,
+          (Math.random() - 0.5) * 4.5
+        );
+        scene.add(p);
+        impactParticles.push({ mesh: p, vel, life: 0.45 + Math.random() * 0.25 });
+      }
+    }
+
+    function colorForKind(kind) {
+      if (kind === 'Apfel_rot') return 0xdc2626;
+      if (kind === 'Apfel_gruen') return 0x84cc16;
+      if (kind === 'Orange') return 0xf97316;
+      if (kind === 'Melone') return 0x16a34a;
+      return 0xd9a066;
+    }
+
     const dynamicGroup = new THREE.Group();
     scene.add(dynamicGroup);
 
-    const physicsFruits = []; // { kind, mesh, body, wire }
+    const physicsFruits = []; // { kind, mesh, body, wire, isBox }
+    const physicsBoxes = [];  // completed order boxes on pallet (knockable & grabbable!)
+    const boxColliderShape = new CANNON.Box(new CANNON.Vec3(1.05 / 2, 0.52 / 2, 0.9 / 2));
+    const boxWireGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.05, 0.52, 0.9));
 
     function fruitKindKey(item) {
       if (item.typ === 'Apfel') return item.rot === false ? 'Apfel_gruen' : 'Apfel_rot';
@@ -1045,15 +1119,25 @@
         material: fruitPhysMat,
         shape: collider.shape,
         position: new CANNON.Vec3(pos.x, pos.y, pos.z),
-        linearDamping: 0.18,
-        angularDamping: 0.35,
+        linearDamping: 0.16,
+        angularDamping: 0.34,
         sleepSpeedLimit: 0.28,
         sleepTimeLimit: 0.35
       });
       body.quaternion.setFromEuler(0, (idx * 1.1) % (Math.PI * 2), 0);
       mesh.quaternion.copy(body.quaternion);
 
-      const entry = { kind, mesh, body, wire };
+      body.addEventListener('collide', (ev) => {
+        const impactSpeed = Math.abs(ev.contact.getImpactVelocityAlongNormal());
+        if (impactSpeed > 2.6) {
+          playImpactSound(impactSpeed, mass);
+          if (impactSpeed > 4.2) {
+            spawnImpactBurst(body.position, colorForKind(kind), Math.min(8, Math.floor(impactSpeed)));
+          }
+        }
+      });
+
+      const entry = { kind, mesh, body, wire, isBox: false };
       mesh.traverse((child) => {
         if (child.isMesh) child.userData.physicsFruit = entry;
       });
@@ -1062,6 +1146,63 @@
       world.addBody(body);
       physicsFruits.push(entry);
       return entry;
+    }
+
+    function spawnPhysicsBox(b, i) {
+      const mesh = createCompletedBox(b.vollstaendig);
+      const stackCol = Math.floor(i / 5);
+      const stackRow = i % 5;
+      const pos = new THREE.Vector3(2.65 + stackCol * 1.12, 0.78 + stackRow * 0.54, 1.35);
+      mesh.position.copy(pos);
+
+      const wire = new THREE.LineSegments(boxWireGeo, wireMat);
+      wire.visible = showColliders;
+      mesh.add(wire);
+
+      const body = new CANNON.Body({
+        mass: 2.2,
+        material: boxPhysMat,
+        shape: boxColliderShape,
+        position: new CANNON.Vec3(pos.x, pos.y, pos.z),
+        linearDamping: 0.2,
+        angularDamping: 0.4,
+        sleepSpeedLimit: 0.22,
+        sleepTimeLimit: 0.3
+      });
+      body.quaternion.setFromEuler(0, ((i * 7) % 5 - 2) * 0.04, 0);
+      mesh.quaternion.copy(body.quaternion);
+
+      body.addEventListener('collide', (ev) => {
+        const impactSpeed = Math.abs(ev.contact.getImpactVelocityAlongNormal());
+        if (impactSpeed > 2.8) {
+          playImpactSound(impactSpeed, 2.2);
+          if (impactSpeed > 4.5) spawnImpactBurst(body.position, 0xd9a066, 5);
+        }
+      });
+
+      const entry = { kind: 'Box', id: b.id, mesh, body, wire, isBox: true };
+      mesh.traverse((child) => {
+        if (child.isMesh) child.userData.physicsFruit = entry;
+      });
+
+      scene.add(mesh);
+      world.addBody(body);
+      physicsBoxes.push(entry);
+      return entry;
+    }
+
+    function removePhysicsBox(entry) {
+      if (grabbedFruit === entry) releaseGrab();
+      scene.remove(entry.mesh);
+      world.removeBody(entry.body);
+      const idx = physicsBoxes.indexOf(entry);
+      if (idx >= 0) physicsBoxes.splice(idx, 1);
+    }
+
+    function clearAllPhysicsBoxes() {
+      while (physicsBoxes.length > 0) {
+        removePhysicsBox(physicsBoxes[0]);
+      }
     }
 
     function removePhysicsFruit(entry) {
@@ -1110,7 +1251,7 @@
         }
       });
 
-      // 2. Rebuild orders (Queue) & completed boxes (Stack)
+      // 2. Rebuild orders (Queue) & sync physics completed boxes (Stack)
       clearDynamicGroup();
 
       frontClipboard = null;
@@ -1121,31 +1262,41 @@
         dynamicGroup.add(clip);
       });
 
-      const bottomUp = [...state.abgefertigteBestellungen].reverse();
-      bottomUp.slice(0, 10).forEach((b, i) => {
-        const box = createCompletedBox(b.vollstaendig);
-        const stackCol = Math.floor(i / 5);
-        const stackRow = i % 5;
-        box.position.set(
-          2.65 + stackCol * 1.12,
-          0.51 + stackRow * 0.53,
-          1.35
-        );
-        box.rotation.y = ((i * 7) % 5 - 2) * 0.04;
-        dynamicGroup.add(box);
-      });
+      const bottomUp = [...state.abgefertigteBestellungen].reverse().slice(0, 10);
+      if (forceResetFruits || physicsBoxes.length > bottomUp.length) {
+        clearAllPhysicsBoxes();
+      }
+      for (let i = physicsBoxes.length; i < bottomUp.length; i++) {
+        spawnPhysicsBox(bottomUp[i], i);
+      }
     }
 
     // =========================================================================
-    // 5. GRAB & THROW INTERACTION (MOUSE RAYCASTING + WHEEL DISTANCE + THROW)
+    // 5. GRAB & THROW INTERACTION (VISUAL TETHER + WHEEL DISTANCE + POWER-THROW)
     // =========================================================================
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const dragPoint = new THREE.Vector3();
-    const prevDragPoint = new THREE.Vector3();
-    const throwVelocity = new THREE.Vector3();
+    const velocityHistory = [];
     let grabbedFruit = null;
     let grabDistance = 5;
+    let slowMo = false;
+
+    // 3D Grab Target Ring + Elastic Tether Line
+    const grabRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.16, 0.22, 20),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    grabRing.visible = false;
+    scene.add(grabRing);
+
+    const tetherGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const tetherLine = new THREE.Line(
+      tetherGeo,
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+    );
+    tetherLine.visible = false;
+    scene.add(tetherLine);
 
     function updatePointer(e) {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -1156,13 +1307,13 @@
     function updateDragPointFromRay() {
       raycaster.setFromCamera(pointer, camera);
       raycaster.ray.at(grabDistance, dragPoint);
-      dragPoint.y = Math.max(dragPoint.y, 0.35);
+      dragPoint.y = Math.max(dragPoint.y, 0.48);
     }
 
     function pickFruit(e) {
       updatePointer(e);
       raycaster.setFromCamera(pointer, camera);
-      const meshes = physicsFruits.map(f => f.mesh);
+      const meshes = [...physicsFruits, ...physicsBoxes].map(f => f.mesh);
       const hits = raycaster.intersectObjects(meshes, true);
       for (const hit of hits) {
         if (hit.object.userData.physicsFruit) {
@@ -1172,25 +1323,53 @@
       return null;
     }
 
-    function releaseGrab() {
+    function computeAverageThrowVelocity() {
+      if (velocityHistory.length === 0) return new THREE.Vector3();
+      const avg = new THREE.Vector3();
+      for (const v of velocityHistory) avg.add(v);
+      avg.divideScalar(velocityHistory.length);
+      return avg;
+    }
+
+    function releaseGrab(powerThrow = false) {
       if (!grabbedFruit) return;
-      const maxSpeed = 20;
-      if (throwVelocity.length() > maxSpeed) {
-        throwVelocity.setLength(maxSpeed);
+      const body = grabbedFruit.body;
+      body.wakeUp();
+
+      if (powerThrow) {
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        dir.y += 0.16;
+        dir.normalize().multiplyScalar(19);
+        body.velocity.set(dir.x, dir.y, dir.z);
+        body.angularVelocity.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+        showToast('🚀 Power-Wurf!');
+      } else {
+        const v = computeAverageThrowVelocity();
+        const maxSpeed = 22;
+        if (v.length() > maxSpeed) v.setLength(maxSpeed);
+        body.velocity.set(v.x, Math.max(v.y, 0.35), v.z);
+        const spinScale = Math.min(10, v.length() * 0.65);
+        body.angularVelocity.set(
+          (Math.random() - 0.5) * spinScale,
+          (Math.random() - 0.5) * spinScale,
+          (Math.random() - 0.5) * spinScale
+        );
       }
-      grabbedFruit.body.wakeUp();
-      grabbedFruit.body.velocity.set(throwVelocity.x, Math.max(throwVelocity.y, 0.5), throwVelocity.z);
-      grabbedFruit.body.angularVelocity.set(
-        (Math.random() - 0.5) * 8,
-        (Math.random() - 0.5) * 8,
-        (Math.random() - 0.5) * 8
-      );
+
       grabbedFruit = null;
+      grabRing.visible = false;
+      tetherLine.visible = false;
       controls.enabled = true;
       renderer.domElement.style.cursor = 'auto';
     }
 
     renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button === 2 && grabbedFruit) {
+        e.preventDefault();
+        releaseGrab(true);
+        return;
+      }
       if (e.button !== 0) return;
       const hit = pickFruit(e);
       if (hit) {
@@ -1198,10 +1377,23 @@
         controls.enabled = false;
         grabDistance = THREE.MathUtils.clamp(hit.distance, 1.8, 22);
         updateDragPointFromRay();
-        prevDragPoint.copy(dragPoint);
-        throwVelocity.set(0, 0, 0);
+        velocityHistory.length = 0;
         grabbedFruit.body.wakeUp();
+        grabRing.visible = true;
+        tetherLine.visible = true;
         renderer.domElement.style.cursor = 'grabbing';
+        showToast(`✋ Gegriffen · Mausrad: Weite (${grabDistance.toFixed(1)}m) · Rechtsklick/Leertaste: Power-Wurf`);
+      }
+    });
+
+    renderer.domElement.addEventListener('contextmenu', (e) => {
+      if (grabbedFruit) e.preventDefault();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && grabbedFruit) {
+        e.preventDefault();
+        releaseGrab(true);
       }
     });
 
@@ -1218,23 +1410,23 @@
     renderer.domElement.addEventListener('wheel', (e) => {
       if (!grabbedFruit) return;
       e.preventDefault();
-      // Scroll up -> push further away, scroll down -> pull closer
       grabDistance = THREE.MathUtils.clamp(grabDistance - Math.sign(e.deltaY) * 0.75, 1.8, 22);
       updateDragPointFromRay();
+      showToast(`📏 Greif-Weite: ${grabDistance.toFixed(1)} m`);
     }, { passive: false });
 
-    window.addEventListener('pointerup', () => {
-      if (grabbedFruit) releaseGrab();
+    window.addEventListener('pointerup', (e) => {
+      if (e.button === 0 && grabbedFruit) releaseGrab(false);
     });
 
     // Fun physics buttons
     window.launchAllFruits = () => {
-      physicsFruits.forEach((f) => {
+      [...physicsFruits, ...physicsBoxes].forEach((f) => {
         f.body.wakeUp();
         f.body.velocity.set(
-          (Math.random() - 0.5) * 8,
-          6 + Math.random() * 5.5,
-          (Math.random() - 0.5) * 8
+          (Math.random() - 0.5) * 9,
+          6.5 + Math.random() * 5.5,
+          (Math.random() - 0.5) * 9
         );
         f.body.angularVelocity.set(
           (Math.random() - 0.5) * 12,
@@ -1242,19 +1434,26 @@
           (Math.random() - 0.5) * 12
         );
       });
-      showToast('💥 Obst fliegt!');
+      showToast('💥 Alles fliegt!');
     };
 
     window.tidyUpFruits = () => {
       if (currentState) {
         rebuildDynamicScene(currentState, true);
-        showToast('🧹 Obst wieder in die Kisten gelegt!');
+        showToast('🧹 Obst & Kisten wieder ordentlich gestapelt!');
       }
+    };
+
+    window.toggleSlowMo = () => {
+      slowMo = !slowMo;
+      const btn = document.getElementById('slowmo-btn');
+      btn.textContent = slowMo ? '⚡ Normalzeit' : '🐢 Zeitlupe';
+      showToast(slowMo ? '🐢 Zeitlupe aktiviert (25%)' : '⚡ Normale Geschwindigkeit');
     };
 
     window.toggleColliders = () => {
       showColliders = !showColliders;
-      physicsFruits.forEach((f) => { f.wire.visible = showColliders; });
+      [...physicsFruits, ...physicsBoxes].forEach((f) => { f.wire.visible = showColliders; });
       const btn = document.getElementById('collider-btn');
       btn.textContent = showColliders ? '🔍 Collider: AN' : '🔍 Collider';
       showToast(showColliders ? '🔍 Modell-Collision-Shapes sichtbar!' : '🔍 Collider ausgeblendet');
@@ -1305,45 +1504,77 @@
       }
     };
 
-    // Animation Loop (with Physics Step)
+    // Animation Loop (with 120Hz Physics Substeps + Slow-Mo + Tether + Particles)
     const clock = new THREE.Clock();
+    const prevGrabBodyPos = new THREE.Vector3();
     function animate() {
       requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
+      const rawDt = Math.min(clock.getDelta(), 0.05);
+      const timeScale = slowMo ? 0.25 : 1.0;
+      const dt = rawDt * timeScale;
       const t = clock.elapsedTime;
 
-      // Pull grabbed fruit smoothly toward mouse & track throw velocity
+      // Pull grabbed fruit/box smoothly toward mouse with capped speed & ring-buffer velocity
       if (grabbedFruit) {
         const b = grabbedFruit.body;
         b.wakeUp();
-        const dx = dragPoint.x - b.position.x;
-        const dy = dragPoint.y - b.position.y;
-        const dz = dragPoint.z - b.position.z;
-        b.velocity.set(dx * 16, dy * 16, dz * 16);
+        prevGrabBodyPos.set(b.position.x, b.position.y, b.position.z);
+
+        const pull = new THREE.Vector3(
+          dragPoint.x - b.position.x,
+          dragPoint.y - b.position.y,
+          dragPoint.z - b.position.z
+        ).multiplyScalar(15);
+        if (pull.length() > 18) pull.setLength(18);
+        b.velocity.set(pull.x, pull.y, pull.z);
         b.angularVelocity.scale(0.85, b.angularVelocity);
 
-        if (dt > 0.0001) {
-          const instVx = (dragPoint.x - prevDragPoint.x) / dt;
-          const instVy = (dragPoint.y - prevDragPoint.y) / dt;
-          const instVz = (dragPoint.z - prevDragPoint.z) / dt;
-          throwVelocity.lerp(new THREE.Vector3(instVx, instVy, instVz), 0.45);
-        }
-        prevDragPoint.copy(dragPoint);
+        // Update 3D target ring & elastic tether line
+        grabRing.position.copy(dragPoint);
+        grabRing.lookAt(camera.position);
+        const posAttr = tetherLine.geometry.attributes.position;
+        posAttr.setXYZ(0, b.position.x, b.position.y, b.position.z);
+        posAttr.setXYZ(1, dragPoint.x, dragPoint.y, dragPoint.z);
+        posAttr.needsUpdate = true;
       }
 
-      world.step(1 / 60, dt, 3);
+      world.step(1 / 120, dt, 6);
+
+      if (grabbedFruit && rawDt > 0.0001) {
+        const b = grabbedFruit.body;
+        const stepVel = new THREE.Vector3(
+          (b.position.x - prevGrabBodyPos.x) / rawDt,
+          (b.position.y - prevGrabBodyPos.y) / rawDt,
+          (b.position.z - prevGrabBodyPos.z) / rawDt
+        );
+        velocityHistory.push(stepVel);
+        if (velocityHistory.length > 5) velocityHistory.shift();
+      }
 
       // Sync Three.js meshes with Cannon-ES physics bodies
-      for (const f of physicsFruits) {
+      for (const f of [...physicsFruits, ...physicsBoxes]) {
         f.mesh.position.copy(f.body.position);
         f.mesh.quaternion.copy(f.body.quaternion);
-        // Respawn if somehow thrown far off the map
         if (f.body.position.y < -5) {
-          const p = crateSpawnPos(f.kind, 0);
+          const p = f.isBox ? new THREE.Vector3(3.2, 2.0, 1.35) : crateSpawnPos(f.kind, 0);
           f.body.position.set(p.x, p.y + 1, p.z);
           f.body.velocity.set(0, 0, 0);
           f.body.angularVelocity.set(0, 0, 0);
         }
+      }
+
+      // Update impact particles
+      for (let i = impactParticles.length - 1; i >= 0; i--) {
+        const p = impactParticles[i];
+        p.life -= rawDt;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          impactParticles.splice(i, 1);
+          continue;
+        }
+        p.vel.y -= 12 * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.scale.setScalar(Math.max(0.01, p.life * 2));
       }
 
       if (heroMelon) {
