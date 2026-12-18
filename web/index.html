@@ -26,33 +26,37 @@
       top: 14px;
       left: 14px;
       display: flex;
-      gap: 10px;
+      gap: 6px;
       align-items: center;
       z-index: 10;
       flex-wrap: wrap;
-      max-width: calc(100vw - 410px);
+      max-width: calc(100vw - 385px);
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 6px 10px;
+      color: #f8fafc;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
     }
     .brand {
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(10px);
-      padding: 10px 16px;
-      border-radius: 14px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.14);
+      padding: 4px 10px 4px 6px;
       font-weight: 800;
-      font-size: 16px;
-      color: #14532d;
+      font-size: 14.5px;
+      color: #ffffff;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
+      margin-right: 2px;
     }
     .stat-pill {
-      background: rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(10px);
-      padding: 8px 13px;
-      border-radius: 12px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
-      font-size: 13px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 5px 10px;
+      border-radius: 9px;
+      font-size: 12.5px;
       font-weight: 600;
+      color: #e2e8f0;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -62,32 +66,58 @@
       color: #fff;
       padding: 1px 7px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11.5px;
+      font-weight: 700;
     }
     .stat-pill.queue span.num { background: #d97706; }
     .stat-pill.stack span.num { background: #2563eb; }
 
-    /* Camera Bar */
+    /* Camera & Action Dock */
     .cam-bar {
       position: fixed;
       bottom: 14px;
       left: 14px;
       display: flex;
-      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      max-width: calc(100vw - 385px);
+      gap: 4px;
       z-index: 10;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 6px 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    }
+    .cam-divider {
+      width: 1px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.16);
+      margin: 0 4px;
     }
     .cam-btn {
-      background: rgba(255,255,255,0.9);
-      border: 1px solid rgba(0,0,0,0.08);
-      padding: 8px 12px;
-      border-radius: 10px;
+      background: transparent;
+      color: #e2e8f0;
+      border: 1px solid transparent;
+      padding: 6px 9px;
+      border-radius: 8px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-      transition: transform 0.1s, background 0.15s;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
     }
-    .cam-btn:hover { background: #ffffff; transform: translateY(-1px); }
+    .cam-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .cam-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
 
     /* Right Sidebar */
     .sidebar {
@@ -95,11 +125,12 @@
       top: 14px;
       right: 14px;
       bottom: 14px;
-      width: 375px;
-      background: rgba(255, 255, 255, 0.93);
-      backdrop-filter: blur(14px);
+      width: 350px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.6);
       border-radius: 18px;
-      box-shadow: 0 12px 36px rgba(0,0,0,0.18);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -107,19 +138,19 @@
       transition: transform 0.25s ease, opacity 0.2s ease;
     }
     .sidebar.hidden {
-      transform: translateX(410px);
+      transform: translateX(385px);
       opacity: 0;
       pointer-events: none;
     }
     .section {
       padding: 12px 14px;
-      border-bottom: 1px solid #e5e7eb;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
     }
     .section-title {
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #6b7280;
+      color: #64748b;
       font-weight: 700;
       margin-bottom: 8px;
       display: flex;
@@ -132,30 +163,30 @@
       gap: 6px;
     }
     button.action-btn {
-      border: none;
+      border: 1px solid transparent;
       border-radius: 10px;
       padding: 8px 10px;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: transform 0.1s, filter 0.15s;
+      transition: transform 0.1s, filter 0.15s, background 0.15s;
       color: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 5px;
     }
-    button.action-btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    button.action-btn:hover { filter: brightness(0.97); transform: translateY(-1px); }
     button.action-btn:active { transform: translateY(0); }
 
-    .btn-apple-red { background: #dc2626; }
-    .btn-apple-green { background: #65a30d; }
-    .btn-orange { background: #ea580c; }
-    .btn-melon { background: #15803d; }
-    .btn-primary { background: #2563eb; width: 100%; padding: 10px; font-size: 13.5px; }
-    .btn-process { background: #16a34a; width: 100%; padding: 11px; font-size: 14px; margin-top: 6px; }
-    .btn-secondary { background: #4b5563; }
-    .btn-danger { background: #991b1b; padding: 5px 9px; font-size: 11px; border-radius: 7px; }
+    .btn-apple-red { background: #fef2f2; border-color: #fecaca !important; color: #991b1b !important; }
+    .btn-apple-green { background: #f0fdf4; border-color: #bbf7d0 !important; color: #166534 !important; }
+    .btn-orange { background: #fff7ed; border-color: #fed7aa !important; color: #9a3412 !important; }
+    .btn-melon { background: #ecfdf5; border-color: #a7f3d0 !important; color: #065f46 !important; }
+    .btn-primary { background: #4f46e5; width: 100%; padding: 9px 10px; font-size: 13px; }
+    .btn-process { background: #10b981; width: 100%; padding: 10px; font-size: 13.5px; margin-top: 6px; }
+    .btn-secondary { background: #334155; }
+    .btn-danger { background: #fee2e2; border-color: #fecaca !important; color: #b91c1c !important; padding: 4px 9px; font-size: 11px; border-radius: 7px; }
 
     .age-row {
       display: flex;
@@ -197,8 +228,10 @@
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      background: #f3f4f6;
+      background: #f1f5f9;
       padding: 4px;
+      margin: 10px 14px 0;
+      border-radius: 10px;
       gap: 4px;
     }
     .tab-btn {
@@ -277,6 +310,192 @@
       pointer-events: none;
     }
     .toast.show { opacity: 1; }
+
+    /* First-Person Crosshair */
+    #fp-crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      transform: translate(-50%, -50%);
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      border-radius: 50%;
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.45);
+      pointer-events: none;
+      display: none;
+      z-index: 15;
+    }
+    #fp-crosshair::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      transform: translate(-50%, -50%);
+      background: #38bdf8;
+      border-radius: 50%;
+    }
+
+    /* Kassier-Modus HUD */
+    #game-hud {
+      position: fixed;
+      top: 66px;
+      left: 14px;
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(17, 24, 39, 0.88);
+      color: #f9fafb;
+      backdrop-filter: blur(12px);
+      padding: 10px 14px;
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.14);
+      z-index: 25;
+      font-size: 13px;
+      font-weight: 700;
+      max-width: calc(100vw - 410px);
+    }
+    .game-stat {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255,255,255,0.1);
+      padding: 5px 10px;
+      border-radius: 9px;
+    }
+    .game-stat.urgent { background: rgba(220, 38, 38, 0.85); color: #fff; }
+    .game-hud-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .game-hud-btn:hover { transform: translateY(-1px); opacity: 0.94; }
+
+    /* Datenstruktur-Visualisierung Modal */
+    #ds-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 20px;
+    }
+    #ds-modal.open { display: flex; }
+    .ds-panel {
+      width: min(980px, 95vw);
+      max-height: 88vh;
+      background: rgba(255, 255, 255, 0.97);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .ds-header {
+      padding: 14px 18px;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .ds-close {
+      background: rgba(255,255,255,0.14);
+      border: none;
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .ds-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .ds-section {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .ds-section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .ds-chain {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .ds-stack-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .ds-node {
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 7px 10px;
+      min-width: 115px;
+      flex-shrink: 0;
+      font-size: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .ds-node.list-node { border-color: #16a34a; }
+    .ds-node.queue-node { border-color: #d97706; }
+    .ds-node.stack-node { border-color: #2563eb; }
+    .ds-arrow {
+      font-weight: 900;
+      color: #64748b;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .ds-ptr {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #fff;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+    .ds-footer {
+      padding: 12px 18px;
+      border-top: 1px solid #e2e8f0;
+      background: #f1f5f9;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
   </style>
 
   <script type="importmap">
@@ -304,17 +523,52 @@
   </div>
 
   <div class="cam-bar">
-    <button class="cam-btn" onclick="setCamera('overview')">🏠 Übersicht</button>
-    <button class="cam-btn" onclick="setCamera('crates')">🍉 Lager-Kisten</button>
-    <button class="cam-btn" onclick="setCamera('counter')">📦 Theke &amp; Stapel</button>
-    <button class="cam-btn" onclick="setCamera('pond')">💧 Teich</button>
-    <button class="cam-btn" onclick="launchAllFruits()">💥 Hochwerfen!</button>
-    <button class="cam-btn" onclick="tidyUpFruits()">🧹 Aufräumen</button>
-    <button class="cam-btn" id="slowmo-btn" onclick="toggleSlowMo()">🐢 Zeitlupe</button>
-    <button class="cam-btn" id="pt-btn" onclick="togglePathTracing()">✨ Path Tracing</button>
-    <button class="cam-btn" id="collider-btn" onclick="toggleColliders()">🔍 Collider</button>
-    <button class="cam-btn" id="theme-btn" onclick="toggleSunset()">🌇 Abendlicht</button>
-    <button class="cam-btn" id="sidebar-btn" onclick="toggleSidebar()">👁️ Menü</button>
+    <button class="cam-btn" title="Kamera: Übersicht" onclick="setCamera('overview')">🏠 Übersicht</button>
+    <button class="cam-btn" title="Kamera: Lager-Kisten" onclick="setCamera('crates')">🍉 Kisten</button>
+    <button class="cam-btn" title="Kamera: Theke &amp; Stapel" onclick="setCamera('counter')">📦 Theke</button>
+    <button class="cam-btn" title="Kamera: Teich" onclick="setCamera('pond')">💧 Teich</button>
+    <span class="cam-divider"></span>
+    <button class="cam-btn" title="Obst &amp; Kisten durch den Laden schleudern" onclick="launchAllFruits()">💥 Hochwerfen</button>
+    <button class="cam-btn" title="Obst &amp; Kisten ordentlich zurücklegen" onclick="tidyUpFruits()">🧹 Aufräumen</button>
+    <button class="cam-btn" id="slowmo-btn" title="25% Slow-Motion" onclick="toggleSlowMo()">🐢 Zeitlupe</button>
+    <span class="cam-divider"></span>
+    <button class="cam-btn" id="pt-btn" title="GPU Path Tracing" onclick="togglePathTracing()">✨ Path Tracing</button>
+    <button class="cam-btn" id="collider-btn" title="Collision-Shapes anzeigen" onclick="toggleColliders()">🔍 Collider</button>
+    <button class="cam-btn" id="theme-btn" title="Tages-/Abendlicht wechseln" onclick="toggleSunset()">🌇 Abendlicht</button>
+    <button class="cam-btn" id="weather-btn" title="Wetter wechseln (Sonnig / Regen / Schnee)" onclick="cycleWeather()">☀️ Sonnig</button>
+    <span class="cam-divider"></span>
+    <button class="cam-btn" id="fp-btn" title="First-Person-Modus (WASD + Maus)" onclick="toggleFirstPerson()">🚶 First-Person</button>
+    <button class="cam-btn" id="ds-btn" title="Live-Visualisierung von List, Queue und Stack" onclick="toggleDataStructures()">🧬 Daten</button>
+    <button class="cam-btn" id="game-btn" title="60s Kassier-Mini-Game starten" onclick="toggleGameMode()">🎮 Kassier</button>
+    <button class="cam-btn" id="sidebar-btn" title="Seitenleiste ein-/ausblenden" onclick="toggleSidebar()">👁️ Menü</button>
+  </div>
+
+  <div id="fp-crosshair"></div>
+
+  <div id="game-hud">
+    <div class="game-stat" id="game-timer-box">⏱️ <span id="game-timer">60</span>s</div>
+    <div class="game-stat">🪙 <span id="game-coins">20</span> €</div>
+    <div class="game-stat">📦 <span id="game-orders">0</span></div>
+    <div class="game-stat">🔥 Combo ×<span id="game-combo">0</span></div>
+    <div class="game-stat">🏆 Rekord: <span id="game-highscore">0</span> €</div>
+    <button class="game-hud-btn" style="background:#16a34a;" onclick="processOrder()">✅ Abfertigen</button>
+    <button class="game-hud-btn" style="background:#d97706;" onclick="buyRestock()">📦 Nachschub (-8€)</button>
+    <button class="game-hud-btn" style="background:#dc2626;" onclick="stopGameMode()">⏹️ Stopp</button>
+  </div>
+
+  <div id="ds-modal" onclick="if(event.target===this)toggleDataStructures()">
+    <div class="ds-panel">
+      <div class="ds-header">
+        <span>🧬 Datenstruktur-Visualisierung (NRW-Abitur Java Live)</span>
+        <button class="ds-close" onclick="toggleDataStructures()">×</button>
+      </div>
+      <div class="ds-body" id="ds-body"></div>
+      <div class="ds-footer">
+        <button class="action-btn btn-secondary" onclick="restockMix()">📦 +Mix ins Lager</button>
+        <button class="action-btn btn-primary" onclick="randomOrder()">🎲 +Zufallsbestellung</button>
+        <button class="action-btn btn-process" style="margin-top:0;" onclick="processOrder()">✅ Nächste bearbeiten</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -1620,12 +1874,19 @@
     scene.add(tetherLine);
 
     function updatePointer(e) {
+      if (fpMode && document.pointerLockElement === renderer.domElement) {
+        pointer.set(0, 0);
+        return;
+      }
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     }
 
     function updateDragPointFromRay() {
+      if (fpMode && document.pointerLockElement === renderer.domElement) {
+        pointer.set(0, 0);
+      }
       raycaster.setFromCamera(pointer, camera);
       raycaster.ray.at(grabDistance, dragPoint);
       dragPoint.y = Math.max(dragPoint.y, 0.48);
@@ -1681,11 +1942,14 @@
       grabbedFruit = null;
       grabRing.visible = false;
       tetherLine.visible = false;
-      controls.enabled = true;
+      controls.enabled = !fpMode;
       renderer.domElement.style.cursor = 'auto';
     }
 
     renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (fpMode && document.pointerLockElement !== renderer.domElement) {
+        renderer.domElement.requestPointerLock();
+      }
       if (e.button === 2 && grabbedFruit) {
         e.preventDefault();
         releaseGrab(true);
@@ -1712,9 +1976,22 @@
     });
 
     window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      fpKeys[e.code] = true;
       if (e.code === 'Space' && grabbedFruit) {
         e.preventDefault();
         releaseGrab(true);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      fpKeys[e.code] = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (fpMode && document.pointerLockElement === renderer.domElement) {
+        fpYaw -= e.movementX * 0.0022;
+        fpPitch = THREE.MathUtils.clamp(fpPitch - e.movementY * 0.0022, -1.35, 1.35);
       }
     });
 
@@ -1942,7 +2219,7 @@
         pondWaterMat.needsUpdate = true;
 
         applyRealtimeGI(isSunset);
-        scene.background = new THREE.Color(isSunset ? 0xfdba74 : 0x9bd7f7);
+        applyWeatherLighting();
         [...physicsFruits, ...physicsBoxes].forEach((f) => { f.wire.visible = showColliders; });
         btn.textContent = '✨ Path Tracing';
         badge.style.display = 'none';
@@ -1950,32 +2227,138 @@
       }
     };
 
+    // =========================================================================
+    // 4B. WETTER-SYSTEM (SONNIG, REGEN, SCHNEE) & FIRST-PERSON-MODUS
+    // =========================================================================
+    let weatherMode = 'sunny'; // 'sunny' | 'rain' | 'snow'
+    let fpMode = false;
+    let fpYaw = 0;
+    let fpPitch = 0;
+    const fpKeys = {};
+    const fpForward = new THREE.Vector3();
+    const fpRight = new THREE.Vector3();
+
+    function createWeatherParticles(count, colorHex, size, opacity) {
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 44;
+        positions[i * 3 + 1] = 0.5 + Math.random() * 21.5;
+        positions[i * 3 + 2] = -18 + Math.random() * 40;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: colorHex,
+        size,
+        transparent: true,
+        opacity,
+        depthWrite: false
+      });
+      const pts = new THREE.Points(geo, mat);
+      pts.visible = false;
+      scene.add(pts);
+      return pts;
+    }
+
+    const rainPoints = createWeatherParticles(1200, 0xbae6fd, 0.14, 0.72);
+    const snowPoints = createWeatherParticles(900, 0xffffff, 0.22, 0.88);
+
+    function applyWeatherLighting() {
+      let skyHex = isSunset ? 0xfdba74 : 0x9bd7f7;
+      let sunColor = isSunset ? 0xfb923c : 0xfff5e0;
+      let sunInt = isSunset ? 1.65 : 1.85;
+      let hemiColor = isSunset ? 0xfed7aa : 0xfffbeb;
+      let lampInt = isSunset ? 9.0 : 4.5;
+      let bulbInt = isSunset ? 12.0 : 7.5;
+
+      if (weatherMode === 'rain') {
+        skyHex = isSunset ? 0x475569 : 0x64748b;
+        sunColor = isSunset ? 0x94a3b8 : 0xcbd5e1;
+        sunInt = 0.7;
+        hemiColor = 0x94a3b8;
+        lampInt = 10.0;
+        bulbInt = 13.0;
+      } else if (weatherMode === 'snow') {
+        skyHex = isSunset ? 0x94a3b8 : 0xcbd5e1;
+        sunColor = 0xf8fafc;
+        sunInt = 1.1;
+        hemiColor = 0xe2e8f0;
+        lampInt = 8.0;
+        bulbInt = 10.5;
+      }
+
+      if (!(pathTracingEnabled && pathTracer)) {
+        scene.background = new THREE.Color(skyHex);
+      }
+      scene.fog.color.setHex(skyHex);
+      sunLight.color.setHex(sunColor);
+      sunLight.intensity = sunInt;
+      sunLight.position.set(isSunset ? -14 : 12, isSunset ? 8 : 18, 10);
+      hemiLight.color.setHex(hemiColor);
+      lampLight1.intensity = lampInt;
+      lampLight2.intensity = lampInt;
+      bulbMat.emissiveIntensity = bulbInt;
+    }
+
+    window.cycleWeather = () => {
+      const order = ['sunny', 'rain', 'snow'];
+      weatherMode = order[(order.indexOf(weatherMode) + 1) % order.length];
+      rainPoints.visible = weatherMode === 'rain';
+      snowPoints.visible = weatherMode === 'snow';
+      const btn = document.getElementById('weather-btn');
+      if (weatherMode === 'sunny') {
+        btn.textContent = '☀️ Sonnig';
+        btn.classList.remove('active');
+        showToast('☀️ Sonniges Wetter im Obstladen!');
+      } else if (weatherMode === 'rain') {
+        btn.textContent = '🌧️ Regen';
+        btn.classList.add('active');
+        showToast('🌧️ Regenwetter – drinnen leuchten die Ladenlampen!');
+      } else {
+        btn.textContent = '❄️ Schnee';
+        btn.classList.add('active');
+        showToast('❄️ Schneefall rund um den Obstladen!');
+      }
+      applyWeatherLighting();
+      if (pathTracingEnabled && pathTracer) pathTracer.setScene(scene, camera);
+    };
+
+    window.toggleFirstPerson = () => {
+      fpMode = !fpMode;
+      const btn = document.getElementById('fp-btn');
+      const crosshair = document.getElementById('fp-crosshair');
+      if (fpMode) {
+        camTargetPos = null;
+        camTargetLook = null;
+        controls.enabled = false;
+        camera.position.set(0, 1.75, 5.5);
+        camera.rotation.order = 'YXZ';
+        camera.lookAt(0, 1.6, 0);
+        fpYaw = camera.rotation.y;
+        fpPitch = camera.rotation.x;
+        crosshair.style.display = 'block';
+        btn.textContent = '🎥 Orbit';
+        btn.classList.add('active');
+        renderer.domElement.requestPointerLock?.();
+        showToast('🚶 First-Person: WASD zum Laufen · Shift Sprint · Maus Umschauen · Klick Greifen · ESC Lösen');
+      } else {
+        if (document.pointerLockElement === renderer.domElement) {
+          document.exitPointerLock?.();
+        }
+        crosshair.style.display = 'none';
+        btn.textContent = '🚶 First-Person';
+        btn.classList.remove('active');
+        camera.rotation.order = 'XYZ';
+        controls.enabled = true;
+        window.setCamera('overview');
+      }
+    };
+
     window.toggleSunset = () => {
       isSunset = !isSunset;
       const btn = document.getElementById('theme-btn');
-      if (isSunset) {
-        scene.background = new THREE.Color(0xfdba74);
-        scene.fog.color.setHex(0xfdba74);
-        sunLight.color.setHex(0xfb923c);
-        sunLight.intensity = 1.65;
-        sunLight.position.set(-14, 8, 10);
-        hemiLight.color.setHex(0xfed7aa);
-        lampLight1.intensity = 9.0;
-        lampLight2.intensity = 9.0;
-        bulbMat.emissiveIntensity = 12.0;
-        btn.textContent = '☀️ Tageslicht';
-      } else {
-        scene.background = new THREE.Color(0x9bd7f7);
-        scene.fog.color.setHex(0x9bd7f7);
-        sunLight.color.setHex(0xfff5e0);
-        sunLight.intensity = 1.85;
-        sunLight.position.set(12, 18, 10);
-        hemiLight.color.setHex(0xfffbeb);
-        lampLight1.intensity = 4.5;
-        lampLight2.intensity = 4.5;
-        bulbMat.emissiveIntensity = 7.5;
-        btn.textContent = '🌇 Abendlicht';
-      }
+      btn.textContent = isSunset ? '☀️ Tageslicht' : '🌇 Abendlicht';
+      applyWeatherLighting();
       if (pathTracingEnabled && pathTracer) {
         skyEnvTex = createSkyEnvironment(isSunset);
         scene.environment = skyEnvTex;
@@ -1992,6 +2375,7 @@
     };
 
     window.setCamera = (preset) => {
+      if (fpMode) window.toggleFirstPerson();
       if (preset === 'overview') {
         camTargetPos = new THREE.Vector3(11, 8.5, 13.5);
         camTargetLook = new THREE.Vector3(0, 1.5, 0);
@@ -2031,6 +2415,34 @@
         pathTracer.renderSample();
         document.getElementById('pt-samples').textContent = Math.floor(pathTracer.samples);
         return;
+      }
+
+      if (fpMode) {
+        camera.rotation.set(fpPitch, fpYaw, 0, 'YXZ');
+        const speed = (fpKeys['ShiftLeft'] || fpKeys['ShiftRight']) ? 9.0 : 5.5;
+        let moveZ = 0;
+        let moveX = 0;
+        if (fpKeys['KeyW'] || fpKeys['ArrowUp']) moveZ += 1;
+        if (fpKeys['KeyS'] || fpKeys['ArrowDown']) moveZ -= 1;
+        if (fpKeys['KeyD'] || fpKeys['ArrowRight']) moveX += 1;
+        if (fpKeys['KeyA'] || fpKeys['ArrowLeft']) moveX -= 1;
+
+        const moving = moveZ !== 0 || moveX !== 0;
+        if (moving) {
+          fpForward.set(-Math.sin(fpYaw), 0, -Math.cos(fpYaw)).normalize();
+          fpRight.set(Math.cos(fpYaw), 0, -Math.sin(fpYaw)).normalize();
+          const moveVec = new THREE.Vector3()
+            .addScaledVector(fpForward, moveZ)
+            .addScaledVector(fpRight, moveX)
+            .normalize()
+            .multiplyScalar(speed * rawDt);
+          camera.position.add(moveVec);
+          camera.position.x = THREE.MathUtils.clamp(camera.position.x, -18, 18);
+          camera.position.z = THREE.MathUtils.clamp(camera.position.z, -14, 18);
+        }
+        const bob = moving ? Math.sin(t * (speed > 7 ? 13 : 9)) * 0.045 : 0;
+        camera.position.y = 1.75 + bob;
+        if (grabbedFruit) updateDragPointFromRay();
       }
 
       // Pull grabbed fruit/box smoothly toward mouse with capped speed & ring-buffer velocity
@@ -2110,6 +2522,33 @@
         if (c.mesh.position.x > 24) c.mesh.position.x = -24;
       });
 
+      if (weatherMode === 'rain') {
+        const pos = rainPoints.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i) - 2.5 * dt;
+          let y = pos.getY(i) - 22.0 * dt;
+          if (y < 0.2) {
+            y = 22.0;
+            x = (Math.random() - 0.5) * 44;
+          }
+          if (x < -22) x += 44;
+          pos.setXY(i, x, y);
+        }
+        pos.needsUpdate = true;
+      } else if (weatherMode === 'snow') {
+        const pos = snowPoints.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i) + Math.sin(t * 1.4 + i) * 0.8 * dt;
+          let y = pos.getY(i) - 2.4 * dt;
+          if (y < 0.2) {
+            y = 22.0;
+            x = (Math.random() - 0.5) * 44;
+          }
+          pos.setXY(i, x, y);
+        }
+        pos.needsUpdate = true;
+      }
+
       // Gentle pond water ripples & floating lily pads
       waterNormalTex.offset.x = (t * 0.03) % 1;
       waterNormalTex.offset.y = (t * 0.02) % 1;
@@ -2117,17 +2556,19 @@
         lp.mesh.position.y = lp.baseY + Math.sin(t * 2.0 + lp.phase) * 0.012;
       });
 
-      if (camTargetPos && camTargetLook) {
-        camera.position.lerp(camTargetPos, 0.08);
-        controls.target.lerp(camTargetLook, 0.08);
-        if (pathTracingEnabled && pathTracer) pathTracer.updateCamera();
-        if (camera.position.distanceTo(camTargetPos) < 0.08) {
-          camTargetPos = null;
-          camTargetLook = null;
+      if (!fpMode) {
+        if (camTargetPos && camTargetLook) {
+          camera.position.lerp(camTargetPos, 0.08);
+          controls.target.lerp(camTargetLook, 0.08);
+          if (pathTracingEnabled && pathTracer) pathTracer.updateCamera();
+          if (camera.position.distanceTo(camTargetPos) < 0.08) {
+            camTargetPos = null;
+            camTargetLook = null;
+          }
         }
-      }
 
-      controls.update();
+        controls.update();
+      }
 
       if (pathTracingEnabled && pathTracer) {
         pathTracer.renderSample();
@@ -2193,6 +2634,7 @@
 
       rebuildDynamicScene(state);
       renderTab();
+      if (showDSModal) renderDataStructures();
     }
 
     function renderTab() {
@@ -2345,14 +2787,234 @@
     };
 
     window.processOrder = async () => {
+      const prevCount = currentState ? currentState.abgefertigteBestellungen.length : 0;
       const data = await postApi('/api/bestellung/bearbeiten');
-      showToast(data.logs[0] || 'Bestellung bearbeitet!');
+      if (gameActive && data.abgefertigteBestellungen.length > prevCount) {
+        const newest = data.abgefertigteBestellungen[0];
+        gameOrdersDone++;
+        if (newest && newest.vollstaendig) {
+          gameCombo++;
+          const reward = 15 + (gameCombo - 1) * 3;
+          gameCoins += reward;
+          showToast(`💰 +${reward} €! Bestellung #${newest.id} komplett (Combo ×${gameCombo})`);
+        } else {
+          gameCombo = 0;
+          gameCoins += 5;
+          showToast(`⚠️ +5 € – Bestellung #${newest ? newest.id : ''} nur teilweise (Combo zurückgesetzt)`);
+        }
+        updateGameHud();
+      } else {
+        showToast(data.logs[0] || 'Bestellung bearbeitet!');
+      }
     };
 
     window.resetStore = async () => {
       await postApi('/api/reset');
       if (currentState) rebuildDynamicScene(currentState, true);
       showToast('🔄 Obstladen zurückgesetzt!');
+    };
+
+    // =========================================================================
+    // 6. DATENSTRUKTUR-VISUALISIERUNG (LIVE LIST / QUEUE / STACK)
+    // =========================================================================
+    let showDSModal = false;
+
+    window.toggleDataStructures = () => {
+      showDSModal = !showDSModal;
+      const modal = document.getElementById('ds-modal');
+      modal.classList.toggle('open', showDSModal);
+      if (showDSModal) renderDataStructures();
+    };
+
+    function renderDataStructures() {
+      const body = document.getElementById('ds-body');
+      if (!currentState) {
+        body.innerHTML = '<div class="empty-msg">Daten werden geladen…</div>';
+        return;
+      }
+
+      // 1. List<Obst> (Lager)
+      let listHtml = '';
+      if (currentState.lager.length === 0) {
+        listHtml = '<span style="color:#64748b; font-size:12px;">first → null (Lager leer)</span>';
+      } else {
+        listHtml = currentState.lager.map((o, idx) => {
+          const ptr = idx === 0 ? '<span class="ds-ptr" style="background:#16a34a;">first</span><br>' : '';
+          return `
+            <div class="ds-node list-node">
+              ${ptr}
+              <strong>${iconFor(o.typ, o.rot)} ${labelForObst(o)}</strong>
+              <div style="color:#64748b; font-size:11px; margin-top:2px;">Alter: ${o.alter} · #${idx + 1}</div>
+            </div>
+            <span class="ds-arrow">→</span>
+          `;
+        }).join('') + '<span style="color:#64748b; font-weight:700; font-size:12px;">null</span>';
+      }
+
+      // 2. Queue<Bestellung> (Offene Bestellungen)
+      let queueHtml = '';
+      if (currentState.offeneBestellungen.length === 0) {
+        queueHtml = '<span style="color:#64748b; font-size:12px;">head = null, tail = null (Queue leer)</span>';
+      } else {
+        const len = currentState.offeneBestellungen.length;
+        queueHtml = currentState.offeneBestellungen.map((b, idx) => {
+          let ptrs = '';
+          if (idx === 0) ptrs += '<span class="ds-ptr" style="background:#d97706;">front</span> ';
+          if (idx === len - 1) ptrs += '<span class="ds-ptr" style="background:#0284c7;">tail</span>';
+          const items = (b.gefordert || []).map(o => iconFor(o.typ, o.rot)).join(' ');
+          return `
+            <div class="ds-node queue-node">
+              ${ptrs ? `<div>${ptrs}</div>` : ''}
+              <strong>Bestellung #${b.id}</strong>
+              <div style="margin-top:3px;">${items || '–'}</div>
+            </div>
+            ${idx < len - 1 ? '<span class="ds-arrow">→</span>' : ''}
+          `;
+        }).join('') + '<span class="ds-arrow" style="margin-left:6px;">→ null</span>';
+      }
+
+      // 3. Stack<Bestellung> (Abgefertigte Bestellungen)
+      let stackHtml = '';
+      if (currentState.abgefertigteBestellungen.length === 0) {
+        stackHtml = '<span style="color:#64748b; font-size:12px;">top = null (Stack leer)</span>';
+      } else {
+        stackHtml = currentState.abgefertigteBestellungen.map((b, idx) => {
+          const ptr = idx === 0 ? '<span class="ds-ptr" style="background:#2563eb;">top (LIFO)</span> ' : '';
+          const status = b.vollstaendig
+            ? '<span class="badge badge-ok">Vollständig</span>'
+            : '<span class="badge badge-warn">Teilweise</span>';
+          return `
+            <div class="ds-node stack-node" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <div>
+                ${ptr}<strong>Bestellung #${b.id}</strong>
+                <div style="font-size:11.5px; color:#475569; margin-top:2px;">Inhalt: ${formatFruitList(b.inhalt)}</div>
+              </div>
+              ${status}
+            </div>
+          `;
+        }).join('');
+      }
+
+      body.innerHTML = `
+        <div class="ds-section">
+          <div class="ds-section-title">
+            <span>📦 List&lt;Obst&gt; lager (Verkettete Liste)</span>
+            <span style="color:#16a34a;">Länge: ${currentState.lager.length}</span>
+          </div>
+          <div class="ds-chain">${listHtml}</div>
+        </div>
+        <div class="ds-section">
+          <div class="ds-section-title">
+            <span>🧾 Queue&lt;Bestellung&gt; alleBestellungen (FIFO: dequeue vorne · enqueue hinten)</span>
+            <span style="color:#d97706;">Länge: ${currentState.offeneBestellungen.length}</span>
+          </div>
+          <div class="ds-chain">${queueHtml}</div>
+        </div>
+        <div class="ds-section">
+          <div class="ds-section-title">
+            <span>📚 Stack&lt;Bestellung&gt; abgefertigeteBestellungen (LIFO: push/pop oben)</span>
+            <span style="color:#2563eb;">Größe: ${currentState.abgefertigteBestellungen.length}</span>
+          </div>
+          <div class="ds-stack-col">${stackHtml}</div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. KASSIER- / ZEIT-MODUS (MINI-GAME)
+    // =========================================================================
+    let gameActive = false;
+    let gameTimeLeft = 60;
+    let gameCoins = 20;
+    let gameOrdersDone = 0;
+    let gameCombo = 0;
+    let gameTimerInterval = null;
+    let gameOrderInterval = null;
+    let gameHighScore = Number(localStorage.getItem('obstladen_highscore') || '0');
+
+    function updateGameHud() {
+      document.getElementById('game-timer').textContent = gameTimeLeft;
+      document.getElementById('game-coins').textContent = gameCoins;
+      document.getElementById('game-orders').textContent = gameOrdersDone;
+      document.getElementById('game-combo').textContent = gameCombo;
+      document.getElementById('game-highscore').textContent = gameHighScore;
+      document.getElementById('game-timer-box').classList.toggle('urgent', gameTimeLeft <= 10);
+    }
+
+    window.toggleGameMode = () => {
+      if (gameActive) {
+        window.stopGameMode();
+      } else {
+        startGameMode();
+      }
+    };
+
+    function startGameMode() {
+      gameActive = true;
+      gameTimeLeft = 60;
+      gameCoins = 20;
+      gameOrdersDone = 0;
+      gameCombo = 0;
+      document.getElementById('game-hud').style.display = 'flex';
+      const gameBtn = document.getElementById('game-btn');
+      gameBtn.textContent = '⏹️ Stopp';
+      gameBtn.classList.add('active');
+      updateGameHud();
+      showToast('🎮 Kassier-Modus gestartet! Fertige möglichst viele Bestellungen in 60s ab!');
+
+      if (!currentState || currentState.offeneBestellungen.length === 0) {
+        window.randomOrder();
+      }
+
+      gameTimerInterval = setInterval(() => {
+        gameTimeLeft--;
+        updateGameHud();
+        if (gameTimeLeft <= 0) {
+          finishGameMode();
+        }
+      }, 1000);
+
+      gameOrderInterval = setInterval(() => {
+        if (currentState && currentState.offeneBestellungen.length < 6) {
+          window.randomOrder();
+        }
+      }, 6500);
+    }
+
+    function finishGameMode() {
+      let recordMsg = '';
+      if (gameCoins > gameHighScore) {
+        gameHighScore = gameCoins;
+        localStorage.setItem('obstladen_highscore', String(gameHighScore));
+        recordMsg = ' 🏆 Neuer Rekord!';
+      }
+      const summary = `⏰ Zeit um! ${gameOrdersDone} Bestellungen · ${gameCoins} € verdient.${recordMsg}`;
+      window.stopGameMode(true);
+      showToast(summary);
+    }
+
+    window.stopGameMode = (silent = false) => {
+      gameActive = false;
+      clearInterval(gameTimerInterval);
+      clearInterval(gameOrderInterval);
+      gameTimerInterval = null;
+      gameOrderInterval = null;
+      document.getElementById('game-hud').style.display = 'none';
+      const gameBtn = document.getElementById('game-btn');
+      gameBtn.textContent = '🎮 Kassier';
+      gameBtn.classList.remove('active');
+      if (!silent) showToast('⏹️ Kassier-Modus beendet.');
+    };
+
+    window.buyRestock = async () => {
+      if (!gameActive) return;
+      if (gameCoins < 8) {
+        showToast('❌ Nicht genug Münzen (8 € benötigt)!');
+        return;
+      }
+      gameCoins -= 8;
+      updateGameHud();
+      await window.restockMix();
     };
 
     // Initial load

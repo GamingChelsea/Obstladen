@@ -35,6 +35,10 @@ java -cp "$env:TEMP\obstladen-out" ObstladenServer 8081
   - `✨ Path Tracing` – echtes progressives GPU Path Tracing mit Global Illumination (pausiert die Physik für fotorealistisches Rendern)
   - `🔍 Collider` – zeigt die echten 3D-Modell-Collision-Shapes (`CANNON.ConvexPolyhedron`)
   - `🌇 Abendlicht` – wechselt zwischen Tages- und Abendbeleuchtung
+  - `🚶 First-Person` – mit `WASD` (+ `Shift` Sprint) & Maus durch den Obstladen laufen und per Fadenkreuz greifen/werfen
+  - `☀️ Wetter` – wechselt zwischen **Sonnig**, **Regen** und **Schnee** inkl. passender Beleuchtung
+  - `🧬 Datenstrukturen` – Live-Visualisierung von `List<Obst>`, `Queue<Bestellung>` (FIFO) und `Stack<Bestellung>` (LIFO)
+  - `🎮 Kassier-Modus` – 60-Sekunden-Mini-Game mit Combo-Bonus, Nachschub-Kauf und Highscore
   - `👁️ Menü` – blendet die rechte Seitenleiste ein/aus
 - **Seitenleiste rechts (Java-Datenstrukturen live):**
   - **Ins Lager legen (`List<Obst>`):** Rote Äpfel, grüne Äpfel, Orangen, Melonen (`assets/melone.glb`) + Mix auffüllen
