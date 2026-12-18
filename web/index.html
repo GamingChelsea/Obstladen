@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Obstladen 3D – Low-Poly Store</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍉</text></svg>" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -281,9 +282,12 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
-        "cannon-es": "https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js",
+        "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js",
+        "three-gpu-pathtracer": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/src/index.js"
       }
     }
   </script>
@@ -296,15 +300,18 @@
     <div class="stat-pill">Lager <span class="num" id="stat-lager">0</span></div>
     <div class="stat-pill queue">Offen (Queue) <span class="num" id="stat-offen">0</span></div>
     <div class="stat-pill stack">Abgefertigt (Stack) <span class="num" id="stat-fertig">0</span></div>
+    <div class="stat-pill" id="pt-badge" style="display:none; background:rgba(17,24,39,0.88); color:#fef08a;">✨ Path Tracing · <span id="pt-samples">0</span> Samples</div>
   </div>
 
   <div class="cam-bar">
     <button class="cam-btn" onclick="setCamera('overview')">🏠 Übersicht</button>
     <button class="cam-btn" onclick="setCamera('crates')">🍉 Lager-Kisten</button>
     <button class="cam-btn" onclick="setCamera('counter')">📦 Theke &amp; Stapel</button>
+    <button class="cam-btn" onclick="setCamera('pond')">💧 Teich</button>
     <button class="cam-btn" onclick="launchAllFruits()">💥 Hochwerfen!</button>
     <button class="cam-btn" onclick="tidyUpFruits()">🧹 Aufräumen</button>
     <button class="cam-btn" id="slowmo-btn" onclick="toggleSlowMo()">🐢 Zeitlupe</button>
+    <button class="cam-btn" id="pt-btn" onclick="togglePathTracing()">✨ Path Tracing</button>
     <button class="cam-btn" id="collider-btn" onclick="toggleColliders()">🔍 Collider</button>
     <button class="cam-btn" id="theme-btn" onclick="toggleSunset()">🌇 Abendlicht</button>
     <button class="cam-btn" id="sidebar-btn" onclick="toggleSidebar()">👁️ Menü</button>
@@ -367,6 +374,7 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { Reflector } from 'three/addons/objects/Reflector.js';
     import * as CANNON from 'cannon-es';
 
     // =========================================================================
@@ -583,55 +591,238 @@
     fillLight.position.set(-10, 6, -8);
     scene.add(fillLight);
 
-    // Helper for Low-Poly Materials
-    function lpMat(color, roughness = 0.85) {
+    // Helper for Realistic Procedural PBR Textures & Materials
+    function makeWoodTexture(baseHex, grainHex, repeatX = 2, repeatY = 2) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 65; i++) {
+        ctx.fillStyle = grainHex;
+        ctx.globalAlpha = 0.08 + Math.random() * 0.14;
+        const y = Math.random() * 256;
+        ctx.fillRect(0, y, 256, 1 + Math.random() * 4);
+      }
+      // Subtle plank seams
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#3b1d0a';
+      for (let y = 0; y < 256; y += 64) {
+        ctx.fillRect(0, y, 256, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeStoneTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#a8a29e';
+      ctx.fillRect(0, 0, 256, 256);
+      const tile = 64;
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 4; col++) {
+          const offset = (row % 2) * 32;
+          const shade = 185 + Math.floor(Math.random() * 34);
+          ctx.fillStyle = `rgb(${shade},${shade - 4},${shade - 8})`;
+          ctx.fillRect((col * tile + offset) % 256 + 2, row * tile + 2, tile - 4, tile - 4);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 3);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makePlasterTexture(baseHex) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 900; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(120,80,40,0.05)';
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 4, 4);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeCitrusBumpTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 420; i++) {
+        ctx.fillStyle = Math.random() > 0.4 ? '#404040' : '#b8b8b8';
+        ctx.beginPath();
+        ctx.arc(Math.random() * 128, Math.random() * 128, 1.5 + Math.random() * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeWaterNormalTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#8080ff';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 120; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const r = 8 + Math.random() * 18;
+        const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+        g.addColorStop(0, 'rgba(155,155,255,0.22)');
+        g.addColorStop(0.6, 'rgba(105,105,255,0.16)');
+        g.addColorStop(1, 'rgba(128,128,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
+
+    const woodFloorTex = makeWoodTexture('#c29563', '#6b3e1a', 3, 2);
+    const woodCrateTex = makeWoodTexture('#b05c1c', '#5c2808', 1, 1);
+    const woodDarkTex = makeWoodTexture('#6b3410', '#2e1405', 1, 2);
+    const stonePatioTex = makeStoneTexture();
+    const plasterTex = makePlasterTexture('#fef3c7');
+    const citrusBumpTex = makeCitrusBumpTexture();
+    const waterNormalTex = makeWaterNormalTexture();
+
+    function lpMat(color, roughness = 0.82) {
       return new THREE.MeshStandardMaterial({
         color,
         roughness,
-        metalness: 0.05,
+        metalness: 0.04,
         flatShading: true
       });
     }
 
+    const realisticFloorMat = new THREE.MeshPhysicalMaterial({
+      map: woodFloorTex,
+      roughness: 0.46,
+      metalness: 0.02,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.35
+    });
+    const realisticStoneMat = new THREE.MeshStandardMaterial({
+      map: stonePatioTex,
+      roughness: 0.76,
+      metalness: 0.04
+    });
+    const realisticPlasterMat = new THREE.MeshStandardMaterial({
+      map: plasterTex,
+      roughness: 0.88,
+      metalness: 0.0
+    });
+    const realisticCrateMat = new THREE.MeshStandardMaterial({
+      map: woodCrateTex,
+      roughness: 0.64,
+      metalness: 0.02
+    });
+    const realisticCounterTopMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfef3c7,
+      roughness: 0.26,
+      metalness: 0.02,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.18
+    });
+    const woodDarkMat = new THREE.MeshStandardMaterial({
+      map: woodDarkTex,
+      roughness: 0.58,
+      metalness: 0.04
+    });
+
+    // Warm indirect bounce PointLights inside the store (plus emissive pendant lamps!)
+    const lampLight1 = new THREE.PointLight(0xffd27d, 4.5, 11, 1.6);
+    lampLight1.position.set(-2.2, 3.7, 0.2);
+    scene.add(lampLight1);
+    const lampLight2 = new THREE.PointLight(0xffd27d, 4.5, 11, 1.6);
+    lampLight2.position.set(2.0, 3.7, 0.2);
+    scene.add(lampLight2);
+
     // =========================================================================
-    // 2. LOW-POLY ENVIRONMENT & FRUIT STORE
+    // 2. REALISTIC PBR ENVIRONMENT, FRUIT STORE & REFLECTIVE POND
     // =========================================================================
     // Grass ground
-    const ground = new THREE.Mesh(new THREE.CylinderGeometry(32, 32, 0.5, 18), lpMat(0x7cb342, 0.95));
+    const ground = new THREE.Mesh(new THREE.CylinderGeometry(36, 36, 0.5, 32), lpMat(0x6da338, 0.92));
     ground.position.y = -0.25;
     ground.receiveShadow = true;
     scene.add(ground);
 
     // Stone patio / market square
-    const patio = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.16, 10.5), lpMat(0xd6d3d1, 0.92));
+    const patio = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.16, 10.5), realisticStoneMat);
     patio.position.set(0, 0.08, 0.5);
     patio.receiveShadow = true;
     scene.add(patio);
 
     // Wooden Store Floor
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.22, 7.2), lpMat(0xc49a6c, 0.85));
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.22, 7.2), realisticFloorMat);
     floor.position.set(0, 0.22, -0.4);
     floor.receiveShadow = true;
     floor.castShadow = true;
     scene.add(floor);
 
-    // Back Wall (warm cream plaster)
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(10.2, 4.2, 0.35), lpMat(0xfef3c7, 0.9));
+    // Back Wall (warm cream plaster for visible GI color bounce)
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(10.2, 4.2, 0.35), realisticPlasterMat);
     backWall.position.set(0, 2.35, -3.85);
     backWall.castShadow = true;
     backWall.receiveShadow = true;
     scene.add(backWall);
 
     // Left Half-Wall
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 5.2), lpMat(0xfde68a, 0.9));
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 5.2), realisticPlasterMat);
     leftWall.position.set(-5.0, 2.05, -1.4);
     leftWall.castShadow = true;
     leftWall.receiveShadow = true;
     scene.add(leftWall);
 
+    // Hanging Brass Pendant Lamps with Emissive Bulbs (real GI emitters in Path Tracing!)
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4a038, metalness: 0.85, roughness: 0.22 });
+    const bulbMat = new THREE.MeshStandardMaterial({
+      color: 0xfff7d6,
+      emissive: 0xffcf70,
+      emissiveIntensity: 7.5,
+      roughness: 0.15
+    });
+    [[-2.2, 0.2], [2.0, 0.2]].forEach(([lx, lz]) => {
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 6), lpMat(0x27272a, 0.7));
+      cord.position.set(lx, 4.3, lz);
+      scene.add(cord);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.26, 12, 1, true), brassMat);
+      shade.material.side = THREE.DoubleSide;
+      shade.position.set(lx, 3.85, lz);
+      shade.castShadow = true;
+      scene.add(shade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), bulbMat);
+      bulb.position.set(lx, 3.74, lz);
+      scene.add(bulb);
+    });
+
     // Wooden Roof Posts
     const postGeo = new THREE.BoxGeometry(0.28, 4.4, 0.28);
-    const woodDarkMat = lpMat(0x78350f, 0.85);
     [[-4.9, 2.4, 2.9], [4.9, 2.4, 2.9], [4.9, 2.4, -3.75], [-4.9, 2.4, -3.75]].forEach(([x, y, z]) => {
       const post = new THREE.Mesh(postGeo, woodDarkMat);
       post.position.set(x, y, z);
@@ -641,19 +832,19 @@
     });
 
     // Slanted Low-Poly Roof
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.26, 7.6), lpMat(0x9a3412, 0.85));
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.26, 7.6), lpMat(0x9a3412, 0.75));
     roof.position.set(0, 4.75, -0.45);
     roof.rotation.x = 0.08;
     roof.castShadow = true;
     roof.receiveShadow = true;
     scene.add(roof);
 
-    // Striped Market Awning (green & cream)
+    // Striped Market Awning (fabric roughness)
     const stripeCount = 11;
     const stripeWidth = 10.6 / stripeCount;
     for (let i = 0; i < stripeCount; i++) {
       const color = i % 2 === 0 ? 0x15803d : 0xfefce8;
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(stripeWidth, 0.14, 1.85), lpMat(color, 0.8));
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(stripeWidth, 0.14, 1.85), lpMat(color, 0.88));
       stripe.position.set(-5.3 + stripeWidth * (i + 0.5), 4.18, 3.65);
       stripe.rotation.x = 0.34;
       stripe.castShadow = true;
@@ -661,7 +852,7 @@
     }
 
     // Roof Signboard ("OBSTLADEN")
-    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.0, 0.22), lpMat(0x14532d, 0.8));
+    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.0, 0.22), lpMat(0x14532d, 0.65));
     signBoard.position.set(0, 5.42, 2.85);
     signBoard.castShadow = true;
     scene.add(signBoard);
@@ -682,41 +873,40 @@
     sctx.textBaseline = 'middle';
     sctx.fillText('OBSTLADEN', 256, 68);
     const signTex = new THREE.CanvasTexture(signCanvas);
+    signTex.colorSpace = THREE.SRGBColorSpace;
     const signFront = new THREE.Mesh(
       new THREE.PlaneGeometry(5.0, 0.92),
-      new THREE.MeshBasicMaterial({ map: signTex })
+      new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45 })
     );
     signFront.position.set(0, 5.42, 2.97);
     scene.add(signFront);
 
-    // Wooden Crate Builder with Label Sign
+    // Wooden Crate Builder with Realistic Wood & Label Sign
     function createCrate(x, z, labelColor, labelText) {
       const group = new THREE.Group();
       group.position.set(x, 0.33, z);
 
-      const woodMat = lpMat(0xb45309, 0.85);
-      const stand = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.72, 1.65), woodMat);
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.72, 1.65), realisticCrateMat);
       stand.position.y = 0.36;
       stand.castShadow = true;
       stand.receiveShadow = true;
       group.add(stand);
 
-      // Crate rim
-      const rimMat = lpMat(0x92400e, 0.85);
-      const frontRim = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.24, 0.1), rimMat);
+      const frontRim = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.24, 0.1), woodDarkMat);
       frontRim.position.set(0, 0.8, 0.8);
+      frontRim.castShadow = true;
       group.add(frontRim);
       const backRim = frontRim.clone();
       backRim.position.z = -0.8;
       group.add(backRim);
-      const leftRim = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 1.65), rimMat);
+      const leftRim = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 1.65), woodDarkMat);
       leftRim.position.set(-1.03, 0.8, 0);
+      leftRim.castShadow = true;
       group.add(leftRim);
       const rightRim = leftRim.clone();
       rightRim.position.x = 1.03;
       group.add(rightRim);
 
-      // Label plate with text on front
       const c = document.createElement('canvas');
       c.width = 256;
       c.height = 64;
@@ -729,14 +919,15 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(labelText, 128, 34);
       const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
 
-      const tag = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.3, 0.08), lpMat(labelColor, 0.6));
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.3, 0.08), lpMat(labelColor, 0.45));
       tag.position.set(0, 0.44, 0.84);
       group.add(tag);
 
       const tagFront = new THREE.Mesh(
         new THREE.PlaneGeometry(1.22, 0.28),
-        new THREE.MeshBasicMaterial({ map: tex })
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 })
       );
       tagFront.position.set(0, 0.44, 0.89);
       group.add(tagFront);
@@ -749,50 +940,138 @@
     createCrate(-0.5, -2.0, 0xea580c, 'ORANGEN');
     createCrate(2.1, -2.0, 0x16a34a, 'MELONEN');
 
-    // Checkout Counter (Theke)
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.05, 1.25), lpMat(0x92400e, 0.85));
+    // Checkout Counter (Theke) with Polished Clearcoat Top
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.05, 1.25), woodDarkMat);
     counter.position.set(-1.6, 0.85, 1.55);
     counter.castShadow = true;
     counter.receiveShadow = true;
     scene.add(counter);
 
-    const counterTop = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.14, 1.4), lpMat(0xfef3c7, 0.75));
+    const counterTop = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.14, 1.4), realisticCounterTopMat);
     counterTop.position.set(-1.6, 1.42, 1.55);
     counterTop.castShadow = true;
     counterTop.receiveShadow = true;
     scene.add(counterTop);
 
-    // Cash Register
-    const regBase = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 0.55), lpMat(0x374151, 0.6));
+    // Metallic Brushed-Steel Cash Register + Glowing Emissive Screen
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x3f4754, metalness: 0.85, roughness: 0.24 });
+    const regBase = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 0.55), steelMat);
     regBase.position.set(-3.0, 1.65, 1.55);
     regBase.castShadow = true;
     scene.add(regBase);
-    const regScreen = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.08), lpMat(0x10b981, 0.4));
+    const regScreen = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.28, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 2.4, roughness: 0.18 })
+    );
     regScreen.position.set(-3.0, 1.95, 1.42);
     regScreen.rotation.x = -0.2;
     scene.add(regScreen);
 
     // Wooden Pallet for Completed Orders (Stack)
-    const pallet = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.18, 2.0), lpMat(0xa16207, 0.9));
+    const pallet = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.18, 2.0), realisticCrateMat);
     pallet.position.set(3.2, 0.42, 1.35);
     pallet.castShadow = true;
     pallet.receiveShadow = true;
     scene.add(pallet);
 
+    // =========================================================================
+    // 2B. REFLECTIVE POND (TEICH MIT ECHTEN REFLEXIONEN & SEEROSEN)
+    // =========================================================================
+    const pondCenter = new THREE.Vector3(9.4, 0, 2.2);
+    const pondRadius = 3.6;
+
+    // Sandy/pebble pond bed underneath water
+    const pondBed = new THREE.Mesh(
+      new THREE.CylinderGeometry(pondRadius + 0.1, pondRadius - 0.5, 0.12, 28),
+      lpMat(0x5c4f3a, 0.95)
+    );
+    pondBed.position.set(pondCenter.x, 0.01, pondCenter.z);
+    pondBed.receiveShadow = true;
+    scene.add(pondBed);
+
+    // Real-time planar Reflector mirror (active in real-time mode, hidden in Path Tracing)
+    const pondReflector = new Reflector(new THREE.CircleGeometry(pondRadius, 36), {
+      clipBias: 0.003,
+      textureWidth: 1024,
+      textureHeight: 1024,
+      color: 0x99d6ea
+    });
+    pondReflector.rotation.x = -Math.PI / 2;
+    pondReflector.position.set(pondCenter.x, 0.085, pondCenter.z);
+    scene.add(pondReflector);
+
+    // Realistic Physical Water Surface (subtle tint in real-time, full raytraced mirror/refraction in Path Tracing!)
+    const pondWaterMat = new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8,
+      roughness: 0.04,
+      metalness: 0.08,
+      transmission: 0.0,
+      ior: 1.333,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      normalMap: waterNormalTex,
+      normalScale: new THREE.Vector2(0.14, 0.14),
+      transparent: true,
+      opacity: 0.36
+    });
+    const pondWater = new THREE.Mesh(new THREE.CircleGeometry(pondRadius, 36), pondWaterMat);
+    pondWater.rotation.x = -Math.PI / 2;
+    pondWater.position.set(pondCenter.x, 0.095, pondCenter.z);
+    pondWater.receiveShadow = true;
+    scene.add(pondWater);
+
+    // Ring of realistic mossy rocks around the pond
+    const rockMat1 = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.78, metalness: 0.04, flatShading: true });
+    const rockMat2 = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.82, metalness: 0.04, flatShading: true });
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * Math.PI * 2;
+      const r = pondRadius + 0.15 + (i % 3) * 0.12;
+      const sx = 0.42 + (i % 4) * 0.14;
+      const sy = 0.24 + (i % 3) * 0.09;
+      const sz = 0.38 + ((i + 1) % 3) * 0.12;
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), i % 2 === 0 ? rockMat1 : rockMat2);
+      rock.scale.set(sx, sy, sz);
+      rock.position.set(pondCenter.x + Math.cos(a) * r, sy * 0.55, pondCenter.z + Math.sin(a) * r);
+      rock.rotation.set(i * 0.5, a, i * 0.3);
+      rock.castShadow = true;
+      rock.receiveShadow = true;
+      scene.add(rock);
+    }
+
+    // Floating Lily Pads + Pink Lotus Flower
+    const lilyMat = new THREE.MeshPhysicalMaterial({ color: 0x22c55e, roughness: 0.35, clearcoat: 0.35 });
+    const lotusMat = new THREE.MeshPhysicalMaterial({ color: 0xf472b6, roughness: 0.3, clearcoat: 0.25 });
+    const lilyPads = [];
+    [[1.1, 0.9, 0.42, true], [-1.3, 1.2, 0.36, false], [0.4, -1.5, 0.48, true], [-0.9, -0.8, 0.32, false]].forEach(([dx, dz, rad, hasFlower], idx) => {
+      const g = new THREE.Group();
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.03, 14, 1, false, 0.25, Math.PI * 1.85), lilyMat);
+      pad.castShadow = true;
+      g.add(pad);
+      if (hasFlower) {
+        const flower = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), lotusMat);
+        flower.position.y = 0.08;
+        g.add(flower);
+      }
+      g.position.set(pondCenter.x + dx, 0.115, pondCenter.z + dz);
+      g.rotation.y = idx * 1.7;
+      scene.add(g);
+      lilyPads.push({ mesh: g, baseY: 0.115, phase: idx * 1.3 });
+    });
+
     // Decorative Low-Poly Trees outside the store
     function createTree(x, z, scale = 1) {
       const g = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 1.4, 6), lpMat(0x78350f));
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 1.4, 6), woodDarkMat);
       trunk.position.y = 0.7;
       trunk.castShadow = true;
       g.add(trunk);
 
-      const foliage1 = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.8, 6), lpMat(0x2e7d32));
+      const foliage1 = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.8, 6), lpMat(0x2e7d32, 0.85));
       foliage1.position.y = 2.0;
       foliage1.castShadow = true;
       g.add(foliage1);
 
-      const foliage2 = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.4, 6), lpMat(0x388e3c));
+      const foliage2 = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.4, 6), lpMat(0x388e3c, 0.85));
       foliage2.position.y = 2.9;
       foliage2.castShadow = true;
       g.add(foliage2);
@@ -804,7 +1083,8 @@
     createTree(-8.2, -4.5, 1.2);
     createTree(8.5, -5.2, 1.35);
     createTree(-9.0, 3.2, 0.95);
-    createTree(8.8, 3.8, 1.05);
+    createTree(13.2, 5.2, 1.15);
+    createTree(13.4, -1.2, 1.25);
 
     // Cute Low-Poly Bushes around patio
     [[-6.2, 4.8, 0.7], [-5.4, 5.2, 0.5], [6.2, 4.6, 0.65], [6.6, -2.2, 0.6]].forEach(([x, z, s]) => {
@@ -860,7 +1140,18 @@
             child.castShadow = true;
             child.receiveShadow = true;
             if (child.material) {
-              child.material.flatShading = true;
+              const oldMat = child.material;
+              child.material = new THREE.MeshPhysicalMaterial({
+                color: oldMat.color ? oldMat.color.clone() : new THREE.Color(0xffffff),
+                map: oldMat.map || null,
+                roughnessMap: oldMat.roughnessMap || null,
+                normalMap: oldMat.normalMap || null,
+                roughness: oldMat.roughness !== undefined ? Math.min(oldMat.roughness, 0.42) : 0.34,
+                metalness: 0.02,
+                clearcoat: 0.45,
+                clearcoatRoughness: 0.16,
+                flatShading: true
+              });
             }
           }
         });
@@ -918,20 +1209,48 @@
       }
     );
 
+    const appleRedMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdc2626,
+      roughness: 0.2,
+      metalness: 0.02,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.1,
+      flatShading: true
+    });
+    const appleGreenMat = new THREE.MeshPhysicalMaterial({
+      color: 0x84cc16,
+      roughness: 0.22,
+      metalness: 0.02,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.12,
+      flatShading: true
+    });
+    const orangePeelMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf97316,
+      roughness: 0.44,
+      metalness: 0.0,
+      bumpMap: citrusBumpTex,
+      bumpScale: 0.025,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.35,
+      flatShading: true
+    });
+
     function createAppleMesh(isRed) {
       const g = new THREE.Group();
       const body = new THREE.Mesh(
         appleGeo,
-        lpMat(isRed ? 0xdc2626 : 0x84cc16, 0.55)
+        isRed ? appleRedMat : appleGreenMat
       );
       body.castShadow = true;
+      body.receiveShadow = true;
       g.add(body);
 
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 5), lpMat(0x78350f));
       stem.position.y = 0.19;
       g.add(stem);
 
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.06), lpMat(0x16a34a));
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.06), lpMat(0x16a34a, 0.45));
       leaf.position.set(0.05, 0.2, 0);
       leaf.rotation.z = 0.4;
       g.add(leaf);
@@ -940,8 +1259,9 @@
 
     function createOrangeMesh() {
       const g = new THREE.Group();
-      const body = new THREE.Mesh(orangeGeo, lpMat(0xf97316, 0.65));
+      const body = new THREE.Mesh(orangeGeo, orangePeelMat);
       body.castShadow = true;
+      body.receiveShadow = true;
       g.add(body);
 
       const dot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.05), lpMat(0x15803d));
@@ -1269,6 +1589,7 @@
       for (let i = physicsBoxes.length; i < bottomUp.length; i++) {
         spawnPhysicsBox(bottomUp[i], i);
       }
+      refreshPathTracerScene();
     }
 
     // =========================================================================
@@ -1459,11 +1780,175 @@
       showToast(showColliders ? '🔍 Modell-Collision-Shapes sichtbar!' : '🔍 Collider ausgeblendet');
     };
 
-    // Camera Presets & Theme/Sidebar Toggles
+    // Camera Presets, Theme/Sidebar Toggles & GPU Path Tracing
     let camTargetPos = null;
     let camTargetLook = null;
     let frontClipboard = null;
     let isSunset = false;
+    let pathTracer = null;
+    let pathTracingEnabled = false;
+    let pathTracingLoading = false;
+    let skyEnvTex = null;
+
+    function createSkyEnvironment(sunset) {
+      // Build a real HDR Float32 DataTexture (required by three-gpu-pathtracer EquirectHdrInfoUniform)
+      const width = 256;
+      const height = 128;
+      const data = new Float32Array(width * height * 4);
+
+      // Sun direction (normalized)
+      const sunDir = sunset
+        ? new THREE.Vector3(-0.78, 0.24, 0.58).normalize()
+        : new THREE.Vector3(0.55, 0.72, 0.42).normalize();
+
+      const zenith = sunset ? [0.12, 0.22, 0.52] : [0.22, 0.58, 0.96];
+      const horizon = sunset ? [1.25, 0.52, 0.16] : [0.82, 0.92, 1.0];
+      const ground = sunset ? [0.18, 0.12, 0.06] : [0.24, 0.36, 0.12];
+      const sunColor = sunset ? [18.0, 9.5, 3.2] : [20.0, 18.5, 14.5];
+
+      const dir = new THREE.Vector3();
+      for (let y = 0; y < height; y++) {
+        // v=0 is bottom (ground), v=1 is top (zenith) in Three.js DataTexture
+        const v = (y + 0.5) / height;
+        const theta = (1 - v) * Math.PI; // 0 at top, PI at bottom
+        const sinTheta = Math.sin(theta);
+        const cosTheta = Math.cos(theta);
+
+        for (let x = 0; x < width; x++) {
+          const u = (x + 0.5) / width;
+          const phi = u * Math.PI * 2;
+          dir.set(sinTheta * Math.cos(phi), cosTheta, sinTheta * Math.sin(phi));
+
+          let r, g, b;
+          if (dir.y >= 0) {
+            const t = Math.pow(dir.y, 0.55);
+            r = horizon[0] * (1 - t) + zenith[0] * t;
+            g = horizon[1] * (1 - t) + zenith[1] * t;
+            b = horizon[2] * (1 - t) + zenith[2] * t;
+          } else {
+            const t = Math.min(1, Math.pow(-dir.y, 0.45));
+            r = horizon[0] * 0.65 * (1 - t) + ground[0] * t;
+            g = horizon[1] * 0.65 * (1 - t) + ground[1] * t;
+            b = horizon[2] * 0.65 * (1 - t) + ground[2] * t;
+          }
+
+          // Bright HDR Sun disc + atmospheric halo
+          const sunDot = Math.max(0, dir.dot(sunDir));
+          const halo = Math.pow(sunDot, 24) * 1.4;
+          const disc = sunDot > 0.994 ? 1.0 : 0.0;
+          r += sunColor[0] * (disc + halo * 0.12);
+          g += sunColor[1] * (disc + halo * 0.12);
+          b += sunColor[2] * (disc + halo * 0.12);
+
+          const idx = (y * width + x) * 4;
+          data[idx] = r;
+          data[idx + 1] = g;
+          data[idx + 2] = b;
+          data[idx + 3] = 1.0;
+        }
+      }
+
+      const tex = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.colorSpace = THREE.LinearSRGBColorSpace;
+      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // Apply real-time IBL Global Illumination (PMREM) immediately!
+    const pmremGen = new THREE.PMREMGenerator(renderer);
+    let rtEnvRT = null;
+    function applyRealtimeGI(sunset) {
+      if (rtEnvRT) rtEnvRT.dispose();
+      const rawSky = createSkyEnvironment(sunset);
+      rtEnvRT = pmremGen.fromEquirectangular(rawSky);
+      scene.environment = rtEnvRT.texture;
+      scene.environmentIntensity = sunset ? 0.75 : 0.85;
+      rawSky.dispose();
+    }
+    applyRealtimeGI(false);
+
+    function refreshPathTracerScene() {
+      if (!pathTracingEnabled || !pathTracer) return;
+      pathTracer.setScene(scene, camera);
+    }
+
+    controls.addEventListener('change', () => {
+      if (pathTracingEnabled && pathTracer) {
+        pathTracer.updateCamera();
+      }
+    });
+
+    window.togglePathTracing = async () => {
+      if (pathTracingLoading) return;
+      const btn = document.getElementById('pt-btn');
+      const badge = document.getElementById('pt-badge');
+
+      if (!pathTracingEnabled) {
+        if (!pathTracer) {
+          pathTracingLoading = true;
+          btn.textContent = '⏳ Lädt PT…';
+          showToast('✨ Lade GPU Path Tracer…');
+          try {
+            const { WebGLPathTracer } = await import('three-gpu-pathtracer');
+            pathTracer = new WebGLPathTracer(renderer);
+            pathTracer.bounces = 6;
+            pathTracer.renderScale = 0.75;
+            pathTracer.minSamples = 1;
+          } catch (err) {
+            console.error('Path Tracer konnte nicht geladen werden:', err);
+            showToast('❌ Path Tracer konnte nicht geladen werden.');
+            btn.textContent = '✨ Path Tracing';
+            pathTracingLoading = false;
+            return;
+          }
+          pathTracingLoading = false;
+        }
+
+        if (grabbedFruit) releaseGrab(false);
+        grabRing.visible = false;
+        tetherLine.visible = false;
+        [...physicsFruits, ...physicsBoxes].forEach((f) => { f.wire.visible = false; });
+
+        // Switch pond to full raytraced reflective/refractive water (hide real-time Reflector)
+        pondReflector.visible = false;
+        pondWaterMat.transparent = false;
+        pondWaterMat.opacity = 1.0;
+        pondWaterMat.transmission = 0.72;
+        pondWaterMat.metalness = 0.15;
+        pondWaterMat.roughness = 0.02;
+        pondWaterMat.needsUpdate = true;
+
+        skyEnvTex = createSkyEnvironment(isSunset);
+        scene.environment = skyEnvTex;
+        scene.background = skyEnvTex;
+        scene.environmentIntensity = isSunset ? 1.2 : 1.35;
+
+        pathTracingEnabled = true;
+        pathTracer.setScene(scene, camera);
+        btn.textContent = '✨ PT: AN';
+        badge.style.display = 'flex';
+        showToast('✨ 6-Bounce GPU Path Tracing & Global Illumination aktiv!');
+      } else {
+        pathTracingEnabled = false;
+        pondReflector.visible = true;
+        pondWaterMat.transparent = true;
+        pondWaterMat.opacity = 0.36;
+        pondWaterMat.transmission = 0.0;
+        pondWaterMat.metalness = 0.08;
+        pondWaterMat.roughness = 0.04;
+        pondWaterMat.needsUpdate = true;
+
+        applyRealtimeGI(isSunset);
+        scene.background = new THREE.Color(isSunset ? 0xfdba74 : 0x9bd7f7);
+        [...physicsFruits, ...physicsBoxes].forEach((f) => { f.wire.visible = showColliders; });
+        btn.textContent = '✨ Path Tracing';
+        badge.style.display = 'none';
+        showToast('⚡ Echtzeit-Modus (IBL + Teich-Spiegelung) & Physik aktiv!');
+      }
+    };
 
     window.toggleSunset = () => {
       isSunset = !isSunset;
@@ -1475,6 +1960,9 @@
         sunLight.intensity = 1.65;
         sunLight.position.set(-14, 8, 10);
         hemiLight.color.setHex(0xfed7aa);
+        lampLight1.intensity = 9.0;
+        lampLight2.intensity = 9.0;
+        bulbMat.emissiveIntensity = 12.0;
         btn.textContent = '☀️ Tageslicht';
       } else {
         scene.background = new THREE.Color(0x9bd7f7);
@@ -1483,7 +1971,19 @@
         sunLight.intensity = 1.85;
         sunLight.position.set(12, 18, 10);
         hemiLight.color.setHex(0xfffbeb);
+        lampLight1.intensity = 4.5;
+        lampLight2.intensity = 4.5;
+        bulbMat.emissiveIntensity = 7.5;
         btn.textContent = '🌇 Abendlicht';
+      }
+      if (pathTracingEnabled && pathTracer) {
+        skyEnvTex = createSkyEnvironment(isSunset);
+        scene.environment = skyEnvTex;
+        scene.background = skyEnvTex;
+        scene.environmentIntensity = isSunset ? 1.2 : 1.35;
+        pathTracer.setScene(scene, camera);
+      } else {
+        applyRealtimeGI(isSunset);
       }
     };
 
@@ -1501,6 +2001,9 @@
       } else if (preset === 'counter') {
         camTargetPos = new THREE.Vector3(1.5, 4.5, 7.6);
         camTargetLook = new THREE.Vector3(0.8, 1.3, 1.4);
+      } else if (preset === 'pond') {
+        camTargetPos = new THREE.Vector3(14.8, 4.2, 8.4);
+        camTargetLook = new THREE.Vector3(5.8, 1.1, 1.2);
       }
     };
 
@@ -1513,6 +2016,22 @@
       const timeScale = slowMo ? 0.25 : 1.0;
       const dt = rawDt * timeScale;
       const t = clock.elapsedTime;
+
+      if (pathTracingEnabled && pathTracer) {
+        if (camTargetPos && camTargetLook) {
+          camera.position.lerp(camTargetPos, 0.12);
+          controls.target.lerp(camTargetLook, 0.12);
+          pathTracer.updateCamera();
+          if (camera.position.distanceTo(camTargetPos) < 0.08) {
+            camTargetPos = null;
+            camTargetLook = null;
+          }
+        }
+        controls.update();
+        pathTracer.renderSample();
+        document.getElementById('pt-samples').textContent = Math.floor(pathTracer.samples);
+        return;
+      }
 
       // Pull grabbed fruit/box smoothly toward mouse with capped speed & ring-buffer velocity
       if (grabbedFruit) {
@@ -1591,9 +2110,17 @@
         if (c.mesh.position.x > 24) c.mesh.position.x = -24;
       });
 
+      // Gentle pond water ripples & floating lily pads
+      waterNormalTex.offset.x = (t * 0.03) % 1;
+      waterNormalTex.offset.y = (t * 0.02) % 1;
+      lilyPads.forEach((lp) => {
+        lp.mesh.position.y = lp.baseY + Math.sin(t * 2.0 + lp.phase) * 0.012;
+      });
+
       if (camTargetPos && camTargetLook) {
         camera.position.lerp(camTargetPos, 0.08);
         controls.target.lerp(camTargetLook, 0.08);
+        if (pathTracingEnabled && pathTracer) pathTracer.updateCamera();
         if (camera.position.distanceTo(camTargetPos) < 0.08) {
           camTargetPos = null;
           camTargetLook = null;
@@ -1601,6 +2128,13 @@
       }
 
       controls.update();
+
+      if (pathTracingEnabled && pathTracer) {
+        pathTracer.renderSample();
+        document.getElementById('pt-samples').textContent = Math.floor(pathTracer.samples);
+        return;
+      }
+
       renderer.render(scene, camera);
     }
     animate();
@@ -1609,6 +2143,7 @@
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      if (pathTracingEnabled && pathTracer) pathTracer.updateCamera();
     });
 
     // =========================================================================
