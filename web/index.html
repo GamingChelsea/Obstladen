@@ -496,6 +496,26 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+
+    /* Weihnachtstheme UI */
+    body.christmas .topbar,
+    body.christmas .cam-bar {
+      background: rgba(15, 23, 42, 0.84);
+      border-color: rgba(251, 191, 36, 0.35);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(251, 191, 36, 0.12);
+    }
+    body.christmas .sidebar {
+      border-top: 3px solid #dc2626;
+    }
+    .cam-btn.xmas-active {
+      background: rgba(220, 38, 38, 0.32);
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fef08a;
+    }
+    .cam-btn.xmas-active:hover {
+      background: rgba(220, 38, 38, 0.45);
+      color: #fef9c3;
+    }
   </style>
 
   <script type="importmap">
@@ -515,11 +535,12 @@
   <div id="canvas-container"></div>
 
   <div class="topbar">
-    <div class="brand">🍉 Obstladen 3D</div>
+    <div class="brand" id="brand-title">🍉 Obstladen 3D</div>
     <div class="stat-pill">Lager <span class="num" id="stat-lager">0</span></div>
     <div class="stat-pill queue">Offen (Queue) <span class="num" id="stat-offen">0</span></div>
     <div class="stat-pill stack">Abgefertigt (Stack) <span class="num" id="stat-fertig">0</span></div>
-    <div class="stat-pill" id="pt-badge" style="display:none; background:rgba(17,24,39,0.88); color:#fef08a;">✨ Path Tracing · <span id="pt-samples">0</span> Samples</div>
+    <div class="stat-pill" id="pt-badge" style="display:none; background:rgba(17,24,39,0.88); color:#fef08a;">✨ Path Tracing · <span id="pt-samples">0</span> Samples<span id="pt-denoise-label"> · 🧼 Denoise</span></div>
+    <div class="stat-pill" id="fsr-badge" style="display:none; background:rgba(220,38,38,0.28); border:1px solid rgba(248,113,113,0.5); color:#fecaca;">⚡ FSR 1.0 · <span id="fsr-res"></span> · <span id="fsr-fps">60</span> FPS</div>
   </div>
 
   <div class="cam-bar">
@@ -533,9 +554,12 @@
     <button class="cam-btn" id="slowmo-btn" title="25% Slow-Motion" onclick="toggleSlowMo()">🐢 Zeitlupe</button>
     <span class="cam-divider"></span>
     <button class="cam-btn" id="pt-btn" title="GPU Path Tracing" onclick="togglePathTracing()">✨ Path Tracing</button>
+    <button class="cam-btn active" id="denoise-btn" title="GPU Path-Tracing Denoiser (À-Trous Bilateral + Firefly-Filter) ein-/ausschalten" onclick="toggleDenoiser()">🧼 Denoise: AN</button>
+    <button class="cam-btn" id="fsr-btn" title="AMD FidelityFX Super Resolution 1.0 (EASU + RCAS) umschalten" onclick="cycleFSR()">⚡ FSR: Aus</button>
     <button class="cam-btn" id="collider-btn" title="Collision-Shapes anzeigen" onclick="toggleColliders()">🔍 Collider</button>
     <button class="cam-btn" id="theme-btn" title="Tages-/Abendlicht wechseln" onclick="toggleSunset()">🌇 Abendlicht</button>
     <button class="cam-btn" id="weather-btn" title="Wetter wechseln (Sonnig / Regen / Schnee)" onclick="cycleWeather()">☀️ Sonnig</button>
+    <button class="cam-btn" id="xmas-btn" title="Weihnachtstheme ein-/ausschalten" onclick="toggleChristmas()">🎄 Weihnachten</button>
     <span class="cam-divider"></span>
     <button class="cam-btn" id="fp-btn" title="First-Person-Modus (WASD + Maus)" onclick="toggleFirstPerson()">🚶 First-Person</button>
     <button class="cam-btn" id="ds-btn" title="Live-Visualisierung von List, Queue und Stack" onclick="toggleDataStructures()">🧬 Daten</button>
@@ -1094,6 +1118,7 @@
     scene.add(roof);
 
     // Striped Market Awning (fabric roughness)
+    const awningStripes = [];
     const stripeCount = 11;
     const stripeWidth = 10.6 / stripeCount;
     for (let i = 0; i < stripeCount; i++) {
@@ -1103,6 +1128,7 @@
       stripe.rotation.x = 0.34;
       stripe.castShadow = true;
       scene.add(stripe);
+      awningStripes.push(stripe);
     }
 
     // Roof Signboard ("OBSTLADEN")
@@ -1116,24 +1142,215 @@
     signCanvas.width = 512;
     signCanvas.height = 128;
     const sctx = signCanvas.getContext('2d');
-    sctx.fillStyle = '#14532d';
-    sctx.fillRect(0, 0, 512, 128);
-    sctx.strokeStyle = '#fde047';
-    sctx.lineWidth = 8;
-    sctx.strokeRect(8, 8, 496, 112);
-    sctx.fillStyle = '#fefce8';
-    sctx.font = 'bold 62px Segoe UI, sans-serif';
-    sctx.textAlign = 'center';
-    sctx.textBaseline = 'middle';
-    sctx.fillText('OBSTLADEN', 256, 68);
     const signTex = new THREE.CanvasTexture(signCanvas);
     signTex.colorSpace = THREE.SRGBColorSpace;
+    function drawSignBoard(christmas) {
+      sctx.fillStyle = christmas ? '#991b1b' : '#14532d';
+      sctx.fillRect(0, 0, 512, 128);
+      sctx.strokeStyle = christmas ? '#fbbf24' : '#fde047';
+      sctx.lineWidth = 8;
+      sctx.strokeRect(8, 8, 496, 112);
+      sctx.fillStyle = '#fefce8';
+      sctx.font = christmas ? 'bold 50px Segoe UI, sans-serif' : 'bold 62px Segoe UI, sans-serif';
+      sctx.textAlign = 'center';
+      sctx.textBaseline = 'middle';
+      sctx.fillText(christmas ? '🎄 OBSTLADEN 🎄' : 'OBSTLADEN', 256, 68);
+      signTex.needsUpdate = true;
+      signBoard.material.color.setHex(christmas ? 0x991b1b : 0x14532d);
+    }
+    drawSignBoard(false);
     const signFront = new THREE.Mesh(
       new THREE.PlaneGeometry(5.0, 0.92),
       new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45 })
     );
     signFront.position.set(0, 5.42, 2.97);
     scene.add(signFront);
+
+    // =========================================================================
+    // 2A. WEIHNACHTSDEKORATION (Weihnachtsbaum, Schneemann, Lichterkette, Kranz)
+    // =========================================================================
+    const christmasGroup = new THREE.Group();
+    christmasGroup.visible = false;
+    scene.add(christmasGroup);
+
+    // 1. Snowy Roof Cap
+    const snowRoof = new THREE.Mesh(new THREE.BoxGeometry(11.35, 0.16, 7.75), lpMat(0xf8fafc, 0.92));
+    snowRoof.position.set(0, 4.92, -0.45);
+    snowRoof.rotation.x = 0.08;
+    snowRoof.receiveShadow = true;
+    christmasGroup.add(snowRoof);
+
+    // 2. Festive Christmas Tree at (-6.8, 0, 3.6)
+    const xmasTree = new THREE.Group();
+    xmasTree.position.set(-6.8, 0, 3.6);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.9, 8), lpMat(0x5c3a21, 0.9));
+    trunk.position.y = 0.45;
+    trunk.castShadow = true;
+    xmasTree.add(trunk);
+
+    const tierConfigs = [
+      { y: 1.45, r: 1.55, h: 1.55 },
+      { y: 2.35, r: 1.25, h: 1.4 },
+      { y: 3.15, r: 0.92, h: 1.25 },
+      { y: 3.85, r: 0.58, h: 1.0 }
+    ];
+    const ornColors = [0xdc2626, 0xfbbf24, 0x38bdf8, 0xe879f9];
+    tierConfigs.forEach((tier, ti) => {
+      const pine = new THREE.Mesh(new THREE.ConeGeometry(tier.r, tier.h, 8), lpMat(0x166534, 0.85));
+      pine.position.y = tier.y;
+      pine.castShadow = true;
+      pine.receiveShadow = true;
+      xmasTree.add(pine);
+
+      // Snow cap on each tier
+      const snowCap = new THREE.Mesh(
+        new THREE.ConeGeometry(tier.r * 0.72, tier.h * 0.42, 8),
+        lpMat(0xf8fafc, 0.92)
+      );
+      snowCap.position.y = tier.y + tier.h * 0.32;
+      xmasTree.add(snowCap);
+
+      // Ornaments around the tier
+      const count = 6 - ti;
+      for (let oi = 0; oi < count; oi++) {
+        const ang = (oi / count) * Math.PI * 2 + ti * 0.7;
+        const dist = tier.r * 0.78;
+        const orbMat = new THREE.MeshStandardMaterial({
+          color: ornColors[(oi + ti) % ornColors.length],
+          metalness: 0.55,
+          roughness: 0.25,
+          emissive: ornColors[(oi + ti) % ornColors.length],
+          emissiveIntensity: 0.25
+        });
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), orbMat);
+        orb.position.set(Math.cos(ang) * dist, tier.y - tier.h * 0.3, Math.sin(ang) * dist);
+        xmasTree.add(orb);
+      }
+    });
+
+    // Glowing Golden Star on top
+    const starMat = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xfbbf24,
+      emissiveIntensity: 2.2,
+      roughness: 0.2,
+      metalness: 0.6
+    });
+    const treeStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), starMat);
+    treeStar.position.y = 4.55;
+    xmasTree.add(treeStar);
+
+    // 4 Wrapped Gift Boxes around the base
+    const giftSpecs = [
+      { x: 0.85, z: 0.75, s: [0.55, 0.48, 0.55], box: 0xdc2626, rib: 0xfbbf24 },
+      { x: -0.9, z: 0.65, s: [0.48, 0.4, 0.48], box: 0x2563eb, rib: 0xf8fafc },
+      { x: 0.25, z: 1.05, s: [0.42, 0.34, 0.42], box: 0x16a34a, rib: 0xdc2626 },
+      { x: -0.45, z: -0.95, s: [0.5, 0.44, 0.5], box: 0x9333ea, rib: 0xfef08a }
+    ];
+    giftSpecs.forEach((g) => {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(...g.s), lpMat(g.box, 0.6));
+      box.position.set(g.x, g.s[1] / 2, g.z);
+      box.rotation.y = Math.random() * 0.6;
+      box.castShadow = true;
+      const rib1 = new THREE.Mesh(new THREE.BoxGeometry(g.s[0] + 0.03, g.s[1] + 0.03, 0.08), lpMat(g.rib, 0.4));
+      const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, g.s[1] + 0.03, g.s[2] + 0.03), lpMat(g.rib, 0.4));
+      box.add(rib1, rib2);
+      xmasTree.add(box);
+    });
+    christmasGroup.add(xmasTree);
+
+    // Warm Festive Tree Light
+    const xmasTreeLight = new THREE.PointLight(0xffd27d, 5.5, 10, 1.5);
+    xmasTreeLight.position.set(-6.2, 2.8, 4.2);
+    christmasGroup.add(xmasTreeLight);
+
+    // 3. Snowman at (6.2, 0, 5.2)
+    const snowman = new THREE.Group();
+    snowman.position.set(6.2, 0, 5.2);
+    snowman.rotation.y = -0.5;
+    const snowMat = lpMat(0xf8fafc, 0.9);
+    const body1 = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), snowMat);
+    body1.position.y = 0.55;
+    body1.castShadow = true;
+    const body2 = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 10), snowMat);
+    body2.position.y = 1.38;
+    body2.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 10), snowMat);
+    head.position.y = 1.98;
+    head.castShadow = true;
+    snowman.add(body1, body2, head);
+
+    const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.32, 8), lpMat(0xea580c, 0.7));
+    carrot.rotation.x = Math.PI / 2;
+    carrot.position.set(0, 1.98, 0.38);
+    snowman.add(carrot);
+
+    const coalMat = lpMat(0x111827, 0.8);
+    [[-0.1, 2.08, 0.25], [0.1, 2.08, 0.25], [0, 1.56, 0.41], [0, 1.36, 0.44], [0, 1.16, 0.40]].forEach(([cx, cy, cz], idx) => {
+      const coal = new THREE.Mesh(new THREE.SphereGeometry(idx < 2 ? 0.035 : 0.042, 6, 6), coalMat);
+      coal.position.set(cx, cy, cz);
+      snowman.add(coal);
+    });
+
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.075, 8, 16), lpMat(0xdc2626, 0.85));
+    scarf.rotation.x = Math.PI / 2;
+    scarf.position.y = 1.74;
+    snowman.add(scarf);
+
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 12), coalMat);
+    hatBrim.position.y = 2.24;
+    const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 12), coalMat);
+    hatTop.position.y = 2.45;
+    const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.07, 12), lpMat(0xdc2626, 0.7));
+    hatBand.position.y = 2.31;
+    snowman.add(hatBrim, hatTop, hatBand);
+    christmasGroup.add(snowman);
+
+    // 4. Twinkling Fairy Lights along the front awning edge
+    const fairyBulbs = [];
+    const fairyColors = [0xef4444, 0xfbbf24, 0x22c55e, 0xfef3c7];
+    const fairyCount = 18;
+    for (let i = 0; i < fairyCount; i++) {
+      const frac = i / (fairyCount - 1);
+      const fx = -5.2 + frac * 10.4;
+      const fy = 3.90 - Math.sin(frac * Math.PI * 3) * 0.08 - 0.04;
+      const col = fairyColors[i % fairyColors.length];
+      const fMat = new THREE.MeshStandardMaterial({
+        color: col,
+        emissive: col,
+        emissiveIntensity: 2.2,
+        roughness: 0.2
+      });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), fMat);
+      bulb.position.set(fx, fy, 4.55);
+      christmasGroup.add(bulb);
+      fairyBulbs.push({ mat: fMat, phase: i * 0.85 });
+    }
+
+    // 5. Christmas Wreath on the back wall at (0, 3.1, -3.62)
+    const wreath = new THREE.Group();
+    wreath.position.set(0, 3.1, -3.62);
+    const wreathRing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.14, 8, 18), lpMat(0x166534, 0.85));
+    wreath.add(wreathRing);
+    const bowLeft = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.08), lpMat(0xdc2626, 0.6));
+    bowLeft.position.set(-0.14, -0.52, 0.12);
+    bowLeft.rotation.z = 0.35;
+    const bowRight = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.08), lpMat(0xdc2626, 0.6));
+    bowRight.position.set(0.14, -0.52, 0.12);
+    bowRight.rotation.z = -0.35;
+    const bowCenter = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.1), lpMat(0xb91c1c, 0.55));
+    bowCenter.position.set(0, -0.52, 0.13);
+    wreath.add(bowLeft, bowRight, bowCenter);
+    for (let bi = 0; bi < 6; bi++) {
+      const ang = (bi / 6) * Math.PI * 2;
+      const berry = new THREE.Mesh(
+        new THREE.SphereGeometry(0.065, 8, 6),
+        lpMat(bi % 2 === 0 ? 0xfbbf24 : 0xdc2626, 0.4)
+      );
+      berry.position.set(Math.cos(ang) * 0.55, Math.sin(ang) * 0.55, 0.13);
+      wreath.add(berry);
+    }
+    christmasGroup.add(wreath);
 
     // Wooden Crate Builder with Realistic Wood & Label Sign
     function createCrate(x, z, labelColor, labelText) {
@@ -2204,6 +2421,8 @@
         scene.environmentIntensity = isSunset ? 1.2 : 1.35;
 
         pathTracingEnabled = true;
+        const activePreset = FSR_PRESETS.find(p => p.key === fsrMode);
+        pathTracer.renderScale = (activePreset && activePreset.key !== 'off') ? activePreset.scale : 0.75;
         pathTracer.setScene(scene, camera);
         btn.textContent = '✨ PT: AN';
         badge.style.display = 'flex';
@@ -2279,12 +2498,21 @@
         lampInt = 10.0;
         bulbInt = 13.0;
       } else if (weatherMode === 'snow') {
-        skyHex = isSunset ? 0x94a3b8 : 0xcbd5e1;
-        sunColor = 0xf8fafc;
-        sunInt = 1.1;
-        hemiColor = 0xe2e8f0;
-        lampInt = 8.0;
-        bulbInt = 10.5;
+        if (christmasMode) {
+          skyHex = 0x1e293b;
+          sunColor = 0xcbd5e1;
+          sunInt = 0.75;
+          hemiColor = 0x94a3b8;
+          lampInt = 11.0;
+          bulbInt = 13.5;
+        } else {
+          skyHex = isSunset ? 0x94a3b8 : 0xcbd5e1;
+          sunColor = 0xf8fafc;
+          sunInt = 1.1;
+          hemiColor = 0xe2e8f0;
+          lampInt = 8.0;
+          bulbInt = 10.5;
+        }
       }
 
       if (!(pathTracingEnabled && pathTracer)) {
@@ -2321,6 +2549,44 @@
       }
       applyWeatherLighting();
       if (pathTracingEnabled && pathTracer) pathTracer.setScene(scene, camera);
+    };
+
+    let christmasMode = false;
+    function applyChristmasMode(enabled) {
+      christmasMode = enabled;
+      christmasGroup.visible = enabled;
+      ground.material.color.setHex(enabled ? 0xe2e8f0 : 0x6da338);
+      awningStripes.forEach((stripe, i) => {
+        if (i % 2 === 0) stripe.material.color.setHex(enabled ? 0xb91c1c : 0x15803d);
+      });
+      drawSignBoard(enabled);
+      document.body.classList.toggle('christmas', enabled);
+      document.getElementById('brand-title').textContent = enabled ? '🎄 Obstladen 3D' : '🍉 Obstladen 3D';
+      document.getElementById('xmas-btn').classList.toggle('xmas-active', enabled);
+
+      const weatherBtn = document.getElementById('weather-btn');
+      if (enabled) {
+        weatherMode = 'snow';
+        snowPoints.visible = true;
+        rainPoints.visible = false;
+        weatherBtn.textContent = '❄️ Schnee';
+        weatherBtn.classList.add('active');
+      } else {
+        weatherMode = 'sunny';
+        snowPoints.visible = false;
+        rainPoints.visible = false;
+        weatherBtn.textContent = '☀️ Sonnig';
+        weatherBtn.classList.remove('active');
+      }
+      applyWeatherLighting();
+      if (pathTracingEnabled && pathTracer) pathTracer.setScene(scene, camera);
+    }
+
+    window.toggleChristmas = () => {
+      applyChristmasMode(!christmasMode);
+      showToast(christmasMode
+        ? '🎄 Frohe Weihnachten! Schneefall, Lichterkette & Baum sind aktiv.'
+        : '☀️ Normales Obstladen-Design wieder aktiv.');
     };
 
     window.toggleFirstPerson = () => {
@@ -2412,8 +2678,7 @@
           }
         }
         controls.update();
-        pathTracer.renderSample();
-        document.getElementById('pt-samples').textContent = Math.floor(pathTracer.samples);
+        renderPathTracedFrame();
         return;
       }
 
@@ -2522,6 +2787,12 @@
         if (c.mesh.position.x > 24) c.mesh.position.x = -24;
       });
 
+      if (christmasMode) {
+        for (const fb of fairyBulbs) {
+          fb.mat.emissiveIntensity = 1.6 + Math.sin(t * 4.2 + fb.phase) * 1.1;
+        }
+      }
+
       if (weatherMode === 'rain') {
         const pos = rainPoints.geometry.attributes.position;
         for (let i = 0; i < pos.count; i++) {
@@ -2571,19 +2842,580 @@
       }
 
       if (pathTracingEnabled && pathTracer) {
-        pathTracer.renderSample();
-        document.getElementById('pt-samples').textContent = Math.floor(pathTracer.samples);
+        renderPathTracedFrame();
         return;
       }
 
-      renderer.render(scene, camera);
+      // FPS counter for FSR badge
+      fsrFrameCount++;
+      fsrFpsAccum += rawDt;
+      if (fsrFpsAccum >= 0.35) {
+        if (fsrMode !== 'off') {
+          const fps = Math.round(fsrFrameCount / fsrFpsAccum);
+          document.getElementById('fsr-fps').textContent = String(fps);
+        }
+        fsrFrameCount = 0;
+        fsrFpsAccum = 0;
+      }
+
+      if (fsrMode !== 'off') {
+        renderer.setRenderTarget(fsrSceneRT);
+        renderer.render(scene, camera);
+
+        fsrQuadMesh.material = fsrEasuMat;
+        fsrEasuMat.uniforms.tInput.value = fsrSceneRT.texture;
+        renderer.setRenderTarget(fsrEasuRT);
+        renderer.render(fsrQuadScene, fsrOrthoCam);
+
+        fsrQuadMesh.material = fsrRcasMat;
+        fsrRcasMat.uniforms.tInput.value = fsrEasuRT.texture;
+        renderer.setRenderTarget(null);
+        renderer.render(fsrQuadScene, fsrOrthoCam);
+      } else {
+        renderer.render(scene, camera);
+      }
     }
+
+    // =========================================================================
+    // 4C. AMD FSR 1.0 (EASU + RCAS) UPSCALING PIPELINE
+    // =========================================================================
+    const FSR_PRESETS = [
+      { key: 'off', label: 'FSR: Aus', scale: 1.0, sharpness: 0.2 },
+      { key: 'ultra', label: 'FSR: Ultra', scale: 1 / 1.3, sharpness: 0.25 },
+      { key: 'quality', label: 'FSR: Quality', scale: 1 / 1.5, sharpness: 0.22 },
+      { key: 'balanced', label: 'FSR: Balanced', scale: 1 / 1.7, sharpness: 0.18 },
+      { key: 'performance', label: 'FSR: Perf', scale: 0.5, sharpness: 0.14 }
+    ];
+    let fsrMode = 'off';
+    let fsrFrameCount = 0;
+    let fsrFpsAccum = 0;
+
+    const fsrDrawSize = new THREE.Vector2();
+    renderer.getDrawingBufferSize(fsrDrawSize);
+    const fsrInitW = Math.max(2, Math.floor(fsrDrawSize.x));
+    const fsrInitH = Math.max(2, Math.floor(fsrDrawSize.y));
+
+    const fsrSceneRT = new THREE.WebGLRenderTarget(fsrInitW, fsrInitH, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      type: THREE.HalfFloatType,
+      depthBuffer: true
+    });
+    const fsrEasuRT = new THREE.WebGLRenderTarget(fsrInitW, fsrInitH, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      type: THREE.HalfFloatType,
+      depthBuffer: false
+    });
+
+    const fsrVert = `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }
+    `;
+
+    // Pass 1: EASU (Edge-Adaptive Spatial Upsampling, 12-tap anisotropic filter + anti-ringing)
+    const fsrEasuMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tInput: { value: null },
+        uInputSize: { value: new THREE.Vector2(fsrInitW, fsrInitH) },
+        uOutputSize: { value: new THREE.Vector2(fsrInitW, fsrInitH) }
+      },
+      vertexShader: fsrVert,
+      fragmentShader: `
+        uniform sampler2D tInput;
+        uniform vec2 uInputSize;
+        uniform vec2 uOutputSize;
+        varying vec2 vUv;
+
+        float luma(vec3 c) {
+          return dot(c, vec3(0.299, 0.587, 0.114));
+        }
+
+        void easuSet(inout vec2 dir, inout float len, vec2 pp, bool biS, bool biT, bool biU, bool biV,
+                     float lA, float lB, float lC, float lD, float lE) {
+          float w = 0.0;
+          if (biS) w = (1.0 - pp.x) * (1.0 - pp.y);
+          if (biT) w = pp.x * (1.0 - pp.y);
+          if (biU) w = (1.0 - pp.x) * pp.y;
+          if (biV) w = pp.x * pp.y;
+
+          float dc = lD - lC;
+          float cb = lC - lB;
+          float lenX = max(abs(dc), abs(cb));
+          float dirX = lD - lB;
+          dir.x += dirX * w;
+          lenX = lenX > 1e-5 ? clamp(abs(dirX) / lenX, 0.0, 1.0) : 0.0;
+          lenX *= lenX;
+          len += lenX * w;
+
+          float ec = lE - lC;
+          float ca = lC - lA;
+          float lenY = max(abs(ec), abs(ca));
+          float dirY = lE - lA;
+          dir.y += dirY * w;
+          lenY = lenY > 1e-5 ? clamp(abs(dirY) / lenY, 0.0, 1.0) : 0.0;
+          lenY *= lenY;
+          len += lenY * w;
+        }
+
+        void easuTap(inout vec3 aC, inout float aW, vec2 off, vec2 dir, vec2 len, float lob, float clp, vec3 c) {
+          vec2 v;
+          v.x = off.x * dir.x + off.y * dir.y;
+          v.y = off.x * (-dir.y) + off.y * dir.x;
+          v *= len;
+          float d2 = min(dot(v, v), clp);
+          float wB = 0.4 * d2 - 1.0;
+          float wA = lob * d2 - 1.0;
+          wB *= wB;
+          wA *= wA;
+          wB = 1.5625 * wB - 0.5625;
+          float w = wB * wA;
+          aC += c * w;
+          aW += w;
+        }
+
+        void main() {
+          vec2 invIn = 1.0 / uInputSize;
+          vec2 pp = vUv * uInputSize - 0.5;
+          vec2 fp = floor(pp);
+          pp -= fp;
+          vec2 base = (fp + 0.5) * invIn;
+
+          // 12-tap neighborhood
+          vec3 b = texture2D(tInput, base + vec2( 0.0, -1.0) * invIn).rgb;
+          vec3 c = texture2D(tInput, base + vec2( 1.0, -1.0) * invIn).rgb;
+          vec3 e = texture2D(tInput, base + vec2(-1.0,  0.0) * invIn).rgb;
+          vec3 f = texture2D(tInput, base + vec2( 0.0,  0.0) * invIn).rgb;
+          vec3 g = texture2D(tInput, base + vec2( 1.0,  0.0) * invIn).rgb;
+          vec3 h = texture2D(tInput, base + vec2( 2.0,  0.0) * invIn).rgb;
+          vec3 i = texture2D(tInput, base + vec2(-1.0,  1.0) * invIn).rgb;
+          vec3 j = texture2D(tInput, base + vec2( 0.0,  1.0) * invIn).rgb;
+          vec3 k = texture2D(tInput, base + vec2( 1.0,  1.0) * invIn).rgb;
+          vec3 l = texture2D(tInput, base + vec2( 2.0,  1.0) * invIn).rgb;
+          vec3 n = texture2D(tInput, base + vec2( 0.0,  2.0) * invIn).rgb;
+          vec3 o = texture2D(tInput, base + vec2( 1.0,  2.0) * invIn).rgb;
+
+          float bL = luma(b), cL = luma(c);
+          float eL = luma(e), fL = luma(f), gL = luma(g), hL = luma(h);
+          float iL = luma(i), jL = luma(j), kL = luma(k), lL = luma(l);
+          float nL = luma(n), oL = luma(o);
+
+          vec2 dir = vec2(0.0);
+          float len = 0.0;
+          easuSet(dir, len, pp, true,  false, false, false, bL, eL, fL, gL, jL);
+          easuSet(dir, len, pp, false, true,  false, false, cL, fL, gL, hL, kL);
+          easuSet(dir, len, pp, false, false, true,  false, fL, iL, jL, kL, nL);
+          easuSet(dir, len, pp, false, false, false, true,  gL, jL, kL, lL, oL);
+
+          float dirR = dot(dir, dir);
+          bool zro = dirR < (1.0 / 32768.0);
+          dirR = zro ? 1.0 : 1.0 / sqrt(dirR);
+          dir = zro ? vec2(1.0, 0.0) : dir * dirR;
+
+          len = len * 0.5;
+          len *= len;
+          float stretch = dot(dir, dir) / max(abs(dir.x), abs(dir.y));
+          vec2 len2 = vec2(1.0 + (stretch - 1.0) * len, 1.0 - 0.5 * len);
+          float lob = 0.5 + ((0.25 - 0.04) - 0.5) * len;
+          float clp = 1.0 / lob;
+
+          vec3 min4 = min(min(f, g), min(j, k));
+          vec3 max4 = max(max(f, g), max(j, k));
+
+          vec3 aC = vec3(0.0);
+          float aW = 0.0;
+          easuTap(aC, aW, vec2( 0.0, -1.0) - pp, dir, len2, lob, clp, b);
+          easuTap(aC, aW, vec2( 1.0, -1.0) - pp, dir, len2, lob, clp, c);
+          easuTap(aC, aW, vec2(-1.0,  0.0) - pp, dir, len2, lob, clp, e);
+          easuTap(aC, aW, vec2( 0.0,  0.0) - pp, dir, len2, lob, clp, f);
+          easuTap(aC, aW, vec2( 1.0,  0.0) - pp, dir, len2, lob, clp, g);
+          easuTap(aC, aW, vec2( 2.0,  0.0) - pp, dir, len2, lob, clp, h);
+          easuTap(aC, aW, vec2(-1.0,  1.0) - pp, dir, len2, lob, clp, i);
+          easuTap(aC, aW, vec2( 0.0,  1.0) - pp, dir, len2, lob, clp, j);
+          easuTap(aC, aW, vec2( 1.0,  1.0) - pp, dir, len2, lob, clp, k);
+          easuTap(aC, aW, vec2( 2.0,  1.0) - pp, dir, len2, lob, clp, l);
+          easuTap(aC, aW, vec2( 0.0,  2.0) - pp, dir, len2, lob, clp, n);
+          easuTap(aC, aW, vec2( 1.0,  2.0) - pp, dir, len2, lob, clp, o);
+
+          vec3 outCol = clamp(aC / max(aW, 1e-5), min4, max4);
+          gl_FragColor = vec4(outCol, 1.0);
+        }
+      `,
+      depthTest: false,
+      depthWrite: false
+    });
+
+    // Pass 2: RCAS (Robust Contrast-Adaptive Sharpening) + Three.js Tone Mapping & sRGB Output
+    const fsrRcasMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tInput: { value: null },
+        uTexelSize: { value: new THREE.Vector2(1 / fsrInitW, 1 / fsrInitH) },
+        uSharpness: { value: 0.22 }
+      },
+      vertexShader: fsrVert,
+      fragmentShader: `
+        uniform sampler2D tInput;
+        uniform vec2 uTexelSize;
+        uniform float uSharpness;
+        varying vec2 vUv;
+
+        float luma(vec3 c) {
+          return dot(c, vec3(0.25, 0.5, 0.25));
+        }
+
+        void main() {
+          vec3 e = texture2D(tInput, vUv).rgb;
+          vec3 b = texture2D(tInput, vUv + vec2(0.0, -uTexelSize.y)).rgb;
+          vec3 d = texture2D(tInput, vUv + vec2(-uTexelSize.x, 0.0)).rgb;
+          vec3 f = texture2D(tInput, vUv + vec2( uTexelSize.x, 0.0)).rgb;
+          vec3 h = texture2D(tInput, vUv + vec2(0.0,  uTexelSize.y)).rgb;
+
+          float bL = luma(b);
+          float dL = luma(d);
+          float eL = luma(e);
+          float fL = luma(f);
+          float hL = luma(h);
+
+          float mn4 = min(min(bL, dL), min(fL, hL));
+          float mx4 = max(max(bL, dL), max(fL, hL));
+
+          float mnC = clamp(mn4, 0.0, 1.0);
+          float mxC = clamp(mx4, 0.0, 1.0);
+          float eC  = clamp(eL,  0.0, 1.0);
+
+          float hitMin = min(mnC, eC) / max(4.0 * mxC, 1e-4);
+          float hitMax = (1.0 - max(mxC, eC)) / min(4.0 * mnC - 4.0, -1e-4);
+          float lobe = max(-hitMin, hitMax);
+          float rcasLimit = 0.25 - (1.0 / 16.0);
+          lobe = max(-rcasLimit, min(lobe, 0.0)) * exp2(-uSharpness);
+
+          // Noise reduction factor
+          float nz = 0.25 * (bL + dL + fL + hL) - eL;
+          nz = clamp(abs(nz) / max(mx4 - mn4, 1e-5), 0.0, 1.0);
+          lobe *= 1.0 - 0.5 * nz;
+
+          float rcpW = 1.0 / (4.0 * lobe + 1.0);
+          vec3 color = max((lobe * (b + d + f + h) + e) * rcpW, vec3(0.0));
+
+          gl_FragColor = vec4(color, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+      depthTest: false,
+      depthWrite: false
+    });
+
+    const fsrOrthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const fsrQuadScene = new THREE.Scene();
+    const fsrQuadMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fsrEasuMat);
+    fsrQuadScene.add(fsrQuadMesh);
+
+    function resizeFSRTargets() {
+      const preset = FSR_PRESETS.find(p => p.key === fsrMode) || FSR_PRESETS[0];
+      renderer.getDrawingBufferSize(fsrDrawSize);
+      const outW = Math.max(2, Math.floor(fsrDrawSize.x));
+      const outH = Math.max(2, Math.floor(fsrDrawSize.y));
+      const inW = Math.max(2, Math.round(outW * preset.scale));
+      const inH = Math.max(2, Math.round(outH * preset.scale));
+
+      fsrSceneRT.setSize(inW, inH);
+      fsrEasuRT.setSize(outW, outH);
+      fsrEasuMat.uniforms.uInputSize.value.set(inW, inH);
+      fsrEasuMat.uniforms.uOutputSize.value.set(outW, outH);
+      fsrRcasMat.uniforms.uTexelSize.value.set(1 / outW, 1 / outH);
+      fsrRcasMat.uniforms.uSharpness.value = preset.sharpness;
+      document.getElementById('fsr-res').textContent = `${inW}×${inH} → ${outW}×${outH}`;
+    }
+
+    window.cycleFSR = () => {
+      const idx = FSR_PRESETS.findIndex(p => p.key === fsrMode);
+      const next = FSR_PRESETS[(idx + 1) % FSR_PRESETS.length];
+      fsrMode = next.key;
+      const btn = document.getElementById('fsr-btn');
+      const badge = document.getElementById('fsr-badge');
+      btn.textContent = `⚡ ${next.label}`;
+      btn.classList.toggle('active', fsrMode !== 'off');
+      badge.style.display = fsrMode !== 'off' ? 'flex' : 'none';
+      resizeFSRTargets();
+      if (pathTracer) {
+        pathTracer.renderScale = (fsrMode === 'off') ? 0.75 : next.scale;
+        if (pathTracingEnabled) pathTracer.reset?.();
+      }
+      if (fsrMode === 'off') {
+        showToast('⚡ AMD FSR 1.0 deaktiviert (native Auflösung).');
+      } else {
+        const pct = Math.round(next.scale * 100);
+        showToast(pathTracingEnabled
+          ? `⚡ AMD FSR 1.0 + Path Tracing · ${next.label.replace('FSR: ', '')} (${pct}% Render-Skala + RCAS)`
+          : `⚡ AMD FSR 1.0 · ${next.label.replace('FSR: ', '')} (${pct}% Render-Skala + EASU + RCAS)`);
+      }
+    };
+
+    // =========================================================================
+    // 4D. GPU PATH-TRACING DENOISER (FIREFLY-CLAMP + 3-PASS À-TROUS BILATERAL)
+    // =========================================================================
+    let ptDenoiseEnabled = true;
+    let ptCopyTex = new THREE.FramebufferTexture(fsrInitW, fsrInitH);
+    ptCopyTex.minFilter = THREE.LinearFilter;
+    ptCopyTex.magFilter = THREE.LinearFilter;
+    ptCopyTex.generateMipmaps = false;
+
+    const ptDenoiseRT1 = new THREE.WebGLRenderTarget(fsrInitW, fsrInitH, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      type: THREE.UnsignedByteType,
+      depthBuffer: false
+    });
+    const ptDenoiseRT2 = new THREE.WebGLRenderTarget(fsrInitW, fsrInitH, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      type: THREE.UnsignedByteType,
+      depthBuffer: false
+    });
+
+    // Display-space RCAS sharpening pass for Path Tracing (already tonemapped sRGB)
+    const ptRcasMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tInput: { value: null },
+        uTexelSize: { value: new THREE.Vector2(1 / fsrInitW, 1 / fsrInitH) },
+        uSharpness: { value: 0.22 }
+      },
+      vertexShader: fsrVert,
+      fragmentShader: `
+        uniform sampler2D tInput;
+        uniform vec2 uTexelSize;
+        uniform float uSharpness;
+        varying vec2 vUv;
+
+        float luma(vec3 c) {
+          return dot(c, vec3(0.25, 0.5, 0.25));
+        }
+
+        void main() {
+          vec3 e = texture2D(tInput, vUv).rgb;
+          vec3 b = texture2D(tInput, vUv + vec2(0.0, -uTexelSize.y)).rgb;
+          vec3 d = texture2D(tInput, vUv + vec2(-uTexelSize.x, 0.0)).rgb;
+          vec3 f = texture2D(tInput, vUv + vec2( uTexelSize.x, 0.0)).rgb;
+          vec3 h = texture2D(tInput, vUv + vec2(0.0,  uTexelSize.y)).rgb;
+
+          float bL = luma(b);
+          float dL = luma(d);
+          float eL = luma(e);
+          float fL = luma(f);
+          float hL = luma(h);
+
+          float mn4 = min(min(bL, dL), min(fL, hL));
+          float mx4 = max(max(bL, dL), max(fL, hL));
+          float hitMin = min(mn4, eL) / max(4.0 * mx4, 1e-4);
+          float hitMax = (1.0 - max(mx4, eL)) / min(4.0 * mn4 - 4.0, -1e-4);
+          float lobe = max(-hitMin, hitMax);
+          float rcasLimit = 0.25 - (1.0 / 16.0);
+          lobe = max(-rcasLimit, min(lobe, 0.0)) * exp2(-uSharpness);
+
+          float nz = 0.25 * (bL + dL + fL + hL) - eL;
+          nz = clamp(abs(nz) / max(mx4 - mn4, 1e-4), 0.0, 1.0);
+          lobe *= 1.0 - 0.5 * nz;
+
+          float rcpW = 1.0 / (4.0 * lobe + 1.0);
+          vec3 color = clamp((lobe * (b + d + f + h) + e) * rcpW, 0.0, 1.0);
+          gl_FragColor = vec4(color, 1.0);
+        }
+      `,
+      depthTest: false,
+      depthWrite: false
+    });
+
+    const ptDenoiseMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tInput: { value: null },
+        tRaw: { value: null },
+        uTexelSize: { value: new THREE.Vector2(1 / fsrInitW, 1 / fsrInitH) },
+        uStepSize: { value: 1.0 },
+        uColorSigma: { value: 0.145 },
+        uBlend: { value: 0.92 },
+        uPassIndex: { value: 0 }
+      },
+      vertexShader: fsrVert,
+      fragmentShader: `
+        uniform sampler2D tInput;
+        uniform sampler2D tRaw;
+        uniform vec2 uTexelSize;
+        uniform float uStepSize;
+        uniform float uColorSigma;
+        uniform float uBlend;
+        uniform int uPassIndex;
+        varying vec2 vUv;
+
+        float luma(vec3 c) {
+          return dot(c, vec3(0.2126, 0.7152, 0.0722));
+        }
+
+        void main() {
+          vec3 origCenter = texture2D(tInput, vUv).rgb;
+          vec3 center = origCenter;
+
+          // Pass 0: Suppress isolated Monte-Carlo fireflies before smoothing
+          if (uPassIndex == 0) {
+            float cL = luma(center);
+            vec3 nbSum = vec3(0.0);
+            float nbMax = 0.0;
+            for (int y = -1; y <= 1; y++) {
+              for (int x = -1; x <= 1; x++) {
+                if (x == 0 && y == 0) continue;
+                vec3 s = texture2D(tInput, vUv + vec2(float(x), float(y)) * uTexelSize).rgb;
+                float sL = luma(s);
+                nbSum += s;
+                nbMax = max(nbMax, sL);
+              }
+            }
+            vec3 nbAvg = nbSum / 8.0;
+            float avgL = luma(nbAvg);
+            float limitL = max(nbMax * 1.4, avgL * 2.0);
+            if (cL > limitL && cL > 1e-4) {
+              center = mix(center, nbAvg, 0.85);
+            }
+          }
+
+          // Sweet-spot 5x5 À-Trous edge-aware bilateral kernel ([1, 4, 6, 4, 1] / 16)
+          float k[5];
+          k[0] = 0.0625;
+          k[1] = 0.25;
+          k[2] = 0.375;
+          k[3] = 0.25;
+          k[4] = 0.0625;
+
+          float invTwoSigma2 = 1.0 / max(2.0 * uColorSigma * uColorSigma, 1e-5);
+          vec3 sum = vec3(0.0);
+          float wSum = 0.0;
+
+          for (int y = -2; y <= 2; y++) {
+            for (int x = -2; x <= 2; x++) {
+              vec2 uv = clamp(vUv + vec2(float(x), float(y)) * uTexelSize * uStepSize, 0.0, 1.0);
+              vec3 sampleCol = texture2D(tInput, uv).rgb;
+              vec3 diff = sampleCol - center;
+              float dist2 = dot(diff, diff);
+              float wColor = exp(-dist2 * invTwoSigma2);
+              float wSpatial = k[x + 2] * k[y + 2];
+              float w = wSpatial * wColor;
+              sum += sampleCol * w;
+              wSum += w;
+            }
+          }
+
+          vec3 filtered = sum / max(wSum, 1e-5);
+          vec3 rawCenter = (uPassIndex == 1) ? texture2D(tRaw, vUv).rgb : origCenter;
+          vec3 outCol = (uPassIndex == 1) ? mix(rawCenter, filtered, uBlend) : filtered;
+          gl_FragColor = vec4(outCol, 1.0);
+        }
+      `,
+      depthTest: false,
+      depthWrite: false
+    });
+
+    function resizeDenoiserTargets() {
+      renderer.getDrawingBufferSize(fsrDrawSize);
+      const outW = Math.max(2, Math.floor(fsrDrawSize.x));
+      const outH = Math.max(2, Math.floor(fsrDrawSize.y));
+      if (ptCopyTex.image.width !== outW || ptCopyTex.image.height !== outH) {
+        ptCopyTex.dispose();
+        ptCopyTex = new THREE.FramebufferTexture(outW, outH);
+        ptCopyTex.minFilter = THREE.LinearFilter;
+        ptCopyTex.magFilter = THREE.LinearFilter;
+        ptCopyTex.generateMipmaps = false;
+      }
+      ptDenoiseRT1.setSize(outW, outH);
+      ptDenoiseRT2.setSize(outW, outH);
+      ptDenoiseMat.uniforms.uTexelSize.value.set(1 / outW, 1 / outH);
+      ptRcasMat.uniforms.uTexelSize.value.set(1 / outW, 1 / outH);
+    }
+
+    function renderPathTracedFrame() {
+      const now = performance.now();
+      if (renderPathTracedFrame._lastTime) {
+        const dtMs = now - renderPathTracedFrame._lastTime;
+        fsrFrameCount++;
+        fsrFpsAccum += dtMs / 1000;
+        if (fsrFpsAccum >= 0.35) {
+          if (fsrMode !== 'off') {
+            document.getElementById('fsr-fps').textContent = String(Math.round(fsrFrameCount / fsrFpsAccum));
+          }
+          fsrFrameCount = 0;
+          fsrFpsAccum = 0;
+        }
+      }
+      renderPathTracedFrame._lastTime = now;
+
+      pathTracer.renderSample();
+      const samples = pathTracer.samples;
+      document.getElementById('pt-samples').textContent = Math.floor(samples);
+
+      const useDenoise = ptDenoiseEnabled && samples < 220;
+      const useFsrRcas = fsrMode !== 'off';
+      if (!useDenoise && !useFsrRcas) return;
+
+      resizeDenoiserTargets();
+      renderer.copyFramebufferToTexture(ptCopyTex);
+
+      let postInputTex = ptCopyTex;
+      if (useDenoise) {
+        const t = Math.min(1, samples / 220);
+        const sigma = THREE.MathUtils.lerp(0.145, 0.038, t);
+        const blend = Math.max(0, 1.0 - samples / 220) * 0.92;
+        ptDenoiseMat.uniforms.uColorSigma.value = sigma;
+        ptDenoiseMat.uniforms.uBlend.value = blend;
+        fsrQuadMesh.material = ptDenoiseMat;
+
+        // Pass 0: Firefly clamp + 5x5 À-Trous bilateral (step 1)
+        ptDenoiseMat.uniforms.tInput.value = ptCopyTex;
+        ptDenoiseMat.uniforms.uStepSize.value = 1.0;
+        ptDenoiseMat.uniforms.uPassIndex.value = 0;
+        renderer.setRenderTarget(ptDenoiseRT1);
+        renderer.render(fsrQuadScene, fsrOrthoCam);
+
+        // Pass 1: 5x5 À-Trous bilateral (step 2) blended progressively with sharp raw frame
+        ptDenoiseMat.uniforms.tInput.value = ptDenoiseRT1.texture;
+        ptDenoiseMat.uniforms.tRaw.value = ptCopyTex;
+        ptDenoiseMat.uniforms.uStepSize.value = 2.0;
+        ptDenoiseMat.uniforms.uPassIndex.value = 1;
+        renderer.setRenderTarget(useFsrRcas ? ptDenoiseRT2 : null);
+        renderer.render(fsrQuadScene, fsrOrthoCam);
+        postInputTex = ptDenoiseRT2.texture;
+      }
+
+      if (useFsrRcas) {
+        const preset = FSR_PRESETS.find(p => p.key === fsrMode) || FSR_PRESETS[0];
+        ptRcasMat.uniforms.tInput.value = postInputTex;
+        ptRcasMat.uniforms.uSharpness.value = preset.sharpness;
+        fsrQuadMesh.material = ptRcasMat;
+        renderer.setRenderTarget(null);
+        renderer.render(fsrQuadScene, fsrOrthoCam);
+      }
+    }
+
+    window.toggleDenoiser = () => {
+      ptDenoiseEnabled = !ptDenoiseEnabled;
+      const btn = document.getElementById('denoise-btn');
+      btn.textContent = ptDenoiseEnabled ? '🧼 Denoise: AN' : '🧼 Denoise: AUS';
+      btn.classList.toggle('active', ptDenoiseEnabled);
+      const lbl = document.getElementById('pt-denoise-label');
+      if (lbl) lbl.style.display = ptDenoiseEnabled ? 'inline' : 'none';
+      showToast(ptDenoiseEnabled
+        ? '🧼 GPU À-Trous Denoiser & Firefly-Filter aktiviert!'
+        : '🧼 Denoiser deaktiviert (rohes Path-Tracing-Bild).');
+    };
+
     animate();
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      resizeFSRTargets();
+      resizeDenoiserTargets();
       if (pathTracingEnabled && pathTracer) pathTracer.updateCamera();
     });
 
@@ -3016,6 +3848,9 @@
       updateGameHud();
       await window.restockMix();
     };
+
+    // Enable Christmas theme on start
+    applyChristmasMode(true);
 
     // Initial load
     fetch('/api/state').then(r => r.json()).then(updateUI);

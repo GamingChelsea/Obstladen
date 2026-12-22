@@ -33,10 +33,13 @@ java -cp "$env:TEMP\obstladen-out" ObstladenServer 8081
   - `🧹 Aufräumen` – legt Obst & Versandkisten wieder ordentlich zurück
   - `🐢 Zeitlupe` – 25% Slow-Motion für Physik-Würfe
   - `✨ Path Tracing` – echtes progressives GPU Path Tracing mit Global Illumination (pausiert die Physik für fotorealistisches Rendern)
+  - `🧼 Denoise` – **GPU À-Trous Bilateral Denoiser + Firefly-Filter** für das Path Tracing (kantenerhaltend & adaptiv nach Sample-Anzahl)
+  - `⚡ FSR` – **AMD FidelityFX Super Resolution 1.0** (EASU Edge-Adaptive Spatial Upsampling + RCAS Robust Contrast-Adaptive Sharpening) mit den Presets **Ultra (77%)**, **Quality (67%)**, **Balanced (59%)**, **Perf (50%)** und Live-FPS/Auflösungs-Anzeige
   - `🔍 Collider` – zeigt die echten 3D-Modell-Collision-Shapes (`CANNON.ConvexPolyhedron`)
   - `🌇 Abendlicht` – wechselt zwischen Tages- und Abendbeleuchtung
   - `🚶 First-Person` – mit `WASD` (+ `Shift` Sprint) & Maus durch den Obstladen laufen und per Fadenkreuz greifen/werfen
   - `☀️ Wetter` – wechselt zwischen **Sonnig**, **Regen** und **Schnee** inkl. passender Beleuchtung
+  - `🎄 Weihnachten` – schaltet das Weihnachtstheme ein/aus (Schneefall, verschneites Dach & Boden, Weihnachtsbaum mit Geschenken, Schneemann, funkelnde Lichterkette, Kranz & festliches Schild – standardmäßig aktiv)
   - `🧬 Datenstrukturen` – Live-Visualisierung von `List<Obst>`, `Queue<Bestellung>` (FIFO) und `Stack<Bestellung>` (LIFO)
   - `🎮 Kassier-Modus` – 60-Sekunden-Mini-Game mit Combo-Bonus, Nachschub-Kauf und Highscore
   - `👁️ Menü` – blendet die rechte Seitenleiste ein/aus
